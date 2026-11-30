@@ -1,6 +1,6 @@
 # GestureDrive — Ralph Task Index
 
-**Total Tasks:** 36 (`10 DONE`, `26 NOT_STARTED`)  
+**Total Tasks:** 36 (`11 DONE`, `25 NOT_STARTED`)  
 **Phases:** 9 (Phase 0 through Phase 8)
 
 ## Status Legend
@@ -32,7 +32,7 @@
 | `GUI-001` | Create GUI application entry point (`--gui`) | P2 | `DONE` | `AUDIT-000` | [GUI-001.md](TASKS/GUI-001.md) |
 | `GUI-002` | Implement profile dropdown & bindings viewer | P2 | `DONE` | `GUI-001` | [GUI-002.md](TASKS/GUI-002.md) |
 | `GUI-003` | Implement configuration loading, save & reset in GUI | P2 | `DONE` | `GUI-001`, `CORE-002` | [GUI-003.md](TASKS/GUI-003.md) |
-| `GUI-004` | Implement settings sliders & toggle switches | P2 | `NOT_STARTED` | `GUI-003` | [GUI-004.md](TASKS/GUI-004.md) |
+| `GUI-004` | Implement settings sliders & toggle switches | P2 | `DONE` | `GUI-003` | [GUI-004.md](TASKS/GUI-004.md) |
 | `GUI-005` | Implement key remapping UI & capture dialog | P2 | `NOT_STARTED` | `GUI-002`, `CORE-002` | [GUI-005.md](TASKS/GUI-005.md) |
 | `GUI-006` | Implement background start/stop/pause engine controls | P2 | `NOT_STARTED` | `GUI-002`, `GUI-004`, `CORE-003` | [GUI-006.md](TASKS/GUI-006.md) |
 | `GUI-007` | Add GUI validation, confirmation & error handling | P2 | `NOT_STARTED` | `GUI-004`, `GUI-005`, `GUI-006` | [GUI-007.md](TASKS/GUI-007.md) |

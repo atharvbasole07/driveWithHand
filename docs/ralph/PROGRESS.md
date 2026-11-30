@@ -3,7 +3,7 @@
 ## Summary
 - **Current Phase:** Phase 5 (Gesture Calibration) — `IN_PROGRESS`
 - **Next Phase:** Phase 6 (Custom Gesture Recording)
-- **Progress:** `23 / 36` tasks completed (`63.9%`)
+- **Progress:** `24 / 36` tasks completed (`66.7%`)
 - **Last Updated:** 2026-11-30
 
 ---
@@ -48,7 +48,7 @@
 | `GESTURE-003` | 4 | Extend `KeyController` for per-hand held-key routing | `DONE` | feat/gesture-003-controller-routing | 2026-11-30 |
 | `GESTURE-004` | 4 | Integrate two-hand processing & HUD in `app.py` | `DONE` | feat/gesture-004-app-integration | 2026-11-30 |
 | `GESTURE-005` | 4 | Add two-hand unit & regression test suite | `DONE` | feat/gesture-005-two-hand-tests | 2026-11-30 |
-| `CAL-001` | 5 | Implement landmark feature extraction & calibration capture | `NOT_STARTED` | - | - |
+| `CAL-001` | 5 | Implement landmark feature extraction & calibration capture | `DONE` | feat/cal-001-collection | 2026-11-30 |
 | `CAL-002` | 5 | Implement `CalibratedClassifier` & `--calibration` flag | `NOT_STARTED` | - | - |
 | `CAL-003` | 5 | Integrate calibration wizard in GUI & add tests | `NOT_STARTED` | - | - |
 | `REC-001` | 6 | Implement landmark normalization, resampling & recording | `NOT_STARTED` | - | - |
@@ -90,3 +90,4 @@
 | 2026-11-30 | `GESTURE-003` | Extended `KeyController` with per-hand state, `release_hand()`, shared-key refcounting, and per-hand tap cooldowns (`88 passed`). |
 | 2026-11-30 | `GESTURE-004` | Integrated dual-hand detection (`maxHands=2`), `MultiHandStabilizer`, per-hand routing, and dual-hand HUD in `app.py` (`89 passed`). |
 | 2026-11-30 | `GESTURE-005` | Created `tests/test_two_hand.py` verifying dual-hand selective release & single-hand `maxHands=1` regression parity (`91 passed` total, `ruff` clean). |
+| 2026-11-30 | `CAL-001` | Added `gesturedrive/calibration.py` (`extract_hand_features`, `CalibrationProfile`, `CalibrationSession`) with zero OpenCV imports. |

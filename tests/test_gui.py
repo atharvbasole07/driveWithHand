@@ -67,6 +67,17 @@ class _FakeWidget:
     def deselect(self) -> None:
         self._value = 0
 
+    def grab_set(self) -> None:
+        pass
+
+    def bind(self, event: str, fn) -> None:
+        self._bindings = getattr(self, "_bindings", {})
+        self._bindings[event] = fn
+
+    def protocol(self, name: str, fn) -> None:
+        self._protocols = getattr(self, "_protocols", {})
+        self._protocols[name] = fn
+
     def cget(self, key: str):
         if key == "text":
             return self._text
@@ -227,3 +238,35 @@ def test_gui_save_invalid_settings_reports_error(headless_gui) -> None:
     win._entry_widgets["frame_width"].insert(0, "-10")
     assert win.save_settings() is False
     assert "frame_width" in win.settings_status_label.cget("text")
+
+
+def test_keysym_to_pyautogui_mapping() -> None:
+    assert gui_mod.keysym_to_pyautogui("Right") == "right"
+    assert gui_mod.keysym_to_pyautogui("Escape") == "esc"
+    assert gui_mod.keysym_to_pyautogui("Return") == "enter"
+    assert gui_mod.keysym_to_pyautogui("F5") == "f5"
+    assert gui_mod.keysym_to_pyautogui("A") == "a"
+    assert gui_mod.keysym_to_pyautogui("Unknown_Key_99") is None
+
+
+def test_gui_key_remapping_save_and_revert(headless_gui) -> None:
+    win, tmp_path = headless_gui
+    win.set_binding_key("PEACE", "space")
+    win.set_binding_mode("PEACE", "tap")
+    assert win._bindings_dirty is True
+    assert win.save_profile() is True
+    assert win._bindings_dirty is False
+
+    saved = json.loads((tmp_path / "profiles" / "hill_climb_racing.json").read_text(encoding="utf-8"))
+    assert saved["bindings"]["PEACE"] == {"key": "space", "mode": "tap"}
+
+    win.clear_binding("PEACE")
+    assert "PEACE" not in win._draft_bindings
+    win.revert_profile()
+    assert "PEACE" in win._draft_bindings
+
+
+def test_gui_duplicate_key_warning(headless_gui) -> None:
+    win, _ = headless_gui
+    win.set_binding_key("FIST", "right")
+    assert "duplicate" in win.profile_error_label.cget("text").lower()

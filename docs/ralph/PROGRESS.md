@@ -1,8 +1,8 @@
 # GestureDrive — Ralph Loop Progress Tracker
 
 ## Summary
-- **Current Phase:** Phase 1 (Core Hardening & Packaging) — `DONE`
-- **Next Phase:** Phase 2 (Settings GUI) — **Awaiting Checkpoints #2 & #3 Approval**
+- **Current Phase:** Phase 2 (Settings GUI) — `IN_PROGRESS`
+- **Next Phase:** Phase 3 (System Tray & Global Hotkeys)
 - **Progress:** `7 / 36` tasks completed (`19.4%`)
 - **Last Updated:** 2026-11-30
 
@@ -12,8 +12,8 @@
 | # | Milestone | Required Before | Status | Notes |
 |---|---|---|---|---|
 | 1 | Final PRD & Ralph Plan Approval | Phase 1 | `APPROVED` | User approved 2026-11-30 |
-| 2 | Core Architecture Refactor (`CORE-002`, `CORE-003`) | Phase 2/4 integration | `PENDING_REVIEW` | `run_session()` + key validation |
-| 3 | Packaging Completion (`PKG-003`) | M1/M2 exe distribution | `PENDING_REVIEW` | Verify `.exe` on Windows |
+| 2 | Core Architecture Refactor (`CORE-002`, `CORE-003`) | Phase 2/4 integration | `APPROVED` | Approved 2026-11-30 |
+| 3 | Packaging Completion (`PKG-003`) | M1/M2 exe distribution | `APPROVED` | Approved 2026-11-30 |
 | 4 | Settings GUI Completion (`GUI-008`) | M2 sign-off | `PENDING` | Review UI/UX & thread safety |
 | 5 | Two-Hand Implementation (`GESTURE-005`) | M3 milestone | `PENDING` | Verify dual-hand + zero regression |
 | 6 | Calibration & Custom Gestures (`CAL-003`, `REC-003`) | M3 sign-off | `PENDING` | Review live accuracy & DTW latency |

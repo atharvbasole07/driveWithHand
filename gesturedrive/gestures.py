@@ -4,7 +4,8 @@ Pure logic, with no OpenCV or MediaPipe imports, so it is fast to unit test.
 """
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass
 from enum import Enum
 
 
@@ -15,6 +16,19 @@ class Gesture(str, Enum):
     POINT = "POINT"
     PEACE = "PEACE"
     THUMBS_UP = "THUMBS_UP"
+
+
+class HandRole(str, Enum):
+    LEFT = "left"
+    RIGHT = "right"
+
+
+@dataclass(frozen=True)
+class HandState:
+    role: HandRole
+    gesture: Gesture
+    fingers: tuple[int, ...]
+    landmarks: tuple[tuple[float, ...], ...] = ()
 
 
 # Finger order: (thumb, index, middle, ring, pinky). 1 = extended.
@@ -36,6 +50,34 @@ def classify(fingers: Sequence[int]) -> Gesture:
     if sum(key) >= 4:  # tolerate one misdetected finger
         return Gesture.OPEN_PALM
     return Gesture.NONE
+
+
+def resolve_hand_role(hand_type: str, flip: bool = False) -> HandRole | None:
+    """Map a detector handedness label ('Left'/'Right') to a HandRole."""
+    low = hand_type.strip().lower()
+    if low == "left":
+        role = HandRole.LEFT
+    elif low == "right":
+        role = HandRole.RIGHT
+    else:
+        return None
+    if flip:
+        return HandRole.RIGHT if role == HandRole.LEFT else HandRole.LEFT
+    return role
+
+
+def classify_hands(
+    hands_fingers: Sequence[tuple[HandRole | None, Sequence[int]]],
+) -> dict[HandRole, Gesture]:
+    """Classify up to two hands into a mapping of {HandRole: Gesture}."""
+    result: dict[HandRole, Gesture] = {HandRole.LEFT: Gesture.NONE, HandRole.RIGHT: Gesture.NONE}
+    seen: set[HandRole] = set()
+    for role, fingers in hands_fingers:
+        if role is None or role in seen:
+            continue
+        seen.add(role)
+        result[role] = classify(fingers)
+    return result
 
 
 class Stabilizer:
@@ -76,3 +118,27 @@ class Stabilizer:
     def reset(self) -> None:
         self._stable = self._candidate = Gesture.NONE
         self._count = 0
+
+
+class MultiHandStabilizer:
+    """Independent Stabilizer instances per HandRole."""
+
+    def __init__(self, required: int = 3, none_required: int = 5) -> None:
+        self._stabilizers: dict[HandRole, Stabilizer] = {
+            HandRole.LEFT: Stabilizer(required, none_required),
+            HandRole.RIGHT: Stabilizer(required, none_required),
+        }
+
+    @property
+    def stable(self) -> dict[HandRole, Gesture]:
+        return {role: stab.stable for role, stab in self._stabilizers.items()}
+
+    def update(self, raw: Mapping[HandRole, Gesture]) -> dict[HandRole, Gesture]:
+        return {
+            role: stab.update(raw.get(role, Gesture.NONE))
+            for role, stab in self._stabilizers.items()
+        }
+
+    def reset(self) -> None:
+        for stab in self._stabilizers.values():
+            stab.reset()

@@ -3,7 +3,7 @@
 ## Summary
 - **Current Phase:** Phase 4 (Two-Hand Gesture Support) — `IN_PROGRESS`
 - **Next Phase:** Phase 5 (Gesture Calibration)
-- **Progress:** `18 / 36` tasks completed (`50.0%`)
+- **Progress:** `19 / 36` tasks completed (`52.8%`)
 - **Last Updated:** 2026-11-30
 
 ---
@@ -43,7 +43,7 @@
 | `TRAY-001` | 3 | Implement system tray icon & menu (`--tray`) | `DONE` | feat/tray-001-system-tray | 2026-11-30 |
 | `TRAY-002` | 3 | Implement configurable global hotkey toggle | `DONE` | feat/tray-002-global-hotkey | 2026-11-30 |
 | `TRAY-003` | 3 | Add mocked tray & global hotkey tests | `DONE` | feat/tray-003-tray-tests | 2026-11-30 |
-| `GESTURE-001` | 4 | Add `HandRole` & dual-hand classification/stabilizers | `NOT_STARTED` | - | - |
+| `GESTURE-001` | 4 | Add `HandRole` & dual-hand classification/stabilizers | `DONE` | feat/gesture-001-hand-role | 2026-11-30 |
 | `GESTURE-002` | 4 | Extend `Profile` / `Binding` schema for `hand` field | `NOT_STARTED` | - | - |
 | `GESTURE-003` | 4 | Extend `KeyController` for per-hand held-key routing | `NOT_STARTED` | - | - |
 | `GESTURE-004` | 4 | Integrate two-hand processing & HUD in `app.py` | `NOT_STARTED` | - | - |
@@ -85,3 +85,4 @@
 | 2026-11-30 | `TRAY-001` | Implemented `gesturedrive/tray.py` (`TrayManager`, Pillow status badges, dynamic profile menu), `--tray` CLI flag, and `pystray`/`Pillow` deps (`73 passed`). |
 | 2026-11-30 | `TRAY-002` | Added `global_hotkey` setting + validation and debounced `HotkeyListener` (`pynput.keyboard.GlobalHotKeys`) integrated into `TrayManager` (`75 passed`). |
 | 2026-11-30 | `TRAY-003` | Created `tests/test_tray.py` with mocked `pystray`/`pynput` achieving 86% coverage on `tray.py` (`80 passed` total, `ruff` clean). |
+| 2026-11-30 | `GESTURE-001` | Added `HandRole`, `HandState`, `resolve_hand_role()`, `classify_hands()`, and `MultiHandStabilizer` in `gestures.py` (`83 passed`). |

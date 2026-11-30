@@ -5,6 +5,9 @@ Kept free of OpenCV/MediaPipe module-level imports.
 from __future__ import annotations
 
 import logging
+import queue
+import threading
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
@@ -114,7 +117,11 @@ def _parse_int_text(raw: str, field_name: str) -> int:
 class GestureDriveGUI:
     """Main desktop control panel for GestureDrive."""
 
-    def __init__(self, root: Any | None = None) -> None:
+    def __init__(
+        self,
+        root: Any | None = None,
+        session_runner: Callable[..., int] | None = None,
+    ) -> None:
         if ctk is None:
             raise RuntimeError("customtkinter is not installed. Run: pip install customtkinter")
         ctk.set_appearance_mode("dark")
@@ -124,6 +131,12 @@ class GestureDriveGUI:
         self.root.geometry("860x620")
         self.root.minsize(640, 440)
         self._appearance = "dark"
+        self._session_runner = session_runner
+        self._stop_event: threading.Event | None = None
+        self._pause_event: threading.Event | None = None
+        self._engine_thread: threading.Thread | None = None
+        self._status_queue: queue.Queue[dict[str, Any]] = queue.Queue()
+        self._polling = False
         self.selected_profile: Profile | None = None
         self.selected_profile_path: Path | None = None
         self.available_profiles: list[str] = []
@@ -134,6 +147,7 @@ class GestureDriveGUI:
         self._entry_widgets: dict[str, Any] = {}
         self._switch_widgets: dict[str, Any] = {}
         self._build_layout()
+        self.root.protocol("WM_DELETE_WINDOW", self.on_close)
         self._sync_widgets_from_settings()
         if self._settings_load_error:
             self.settings_status_label.configure(
@@ -184,6 +198,36 @@ class GestureDriveGUI:
             height=28,
         )
         self.refresh_btn.pack(padx=16, pady=(0, 12), fill="x")
+
+        self.dry_run_switch = ctk.CTkSwitch(self.sidebar, text="Dry Run (no keys)")
+        self.dry_run_switch.pack(padx=16, pady=(4, 12), anchor="w")
+
+        self.start_btn = ctk.CTkButton(
+            self.sidebar,
+            text="Start",
+            fg_color="#2e7d32",
+            hover_color="#1b5e20",
+            command=self.start_engine,
+        )
+        self.start_btn.pack(padx=16, pady=(0, 6), fill="x")
+
+        self.pause_btn = ctk.CTkButton(
+            self.sidebar,
+            text="Pause / Resume",
+            state="disabled",
+            command=self.toggle_pause,
+        )
+        self.pause_btn.pack(padx=16, pady=(0, 6), fill="x")
+
+        self.stop_btn = ctk.CTkButton(
+            self.sidebar,
+            text="Stop",
+            fg_color="#c62828",
+            hover_color="#8e0000",
+            state="disabled",
+            command=self.stop_engine,
+        )
+        self.stop_btn.pack(padx=16, pady=(0, 12), fill="x")
 
         self.content = ctk.CTkFrame(self.root, corner_radius=8)
         self.content.grid(row=0, column=1, padx=12, pady=12, sticky="nsew")
@@ -547,6 +591,136 @@ class GestureDriveGUI:
             text="Restored defaults (click Save Settings to persist).",
             text_color="#f7b731",
         )
+
+    def start_engine(self) -> bool:
+        """Validate configuration and start gesture recognition on a background thread."""
+        if self.is_running:
+            return False
+        if self.selected_profile is None:
+            self.status_label.configure(text="Error: Select a valid profile first")
+            return False
+        try:
+            settings = self.build_settings_from_widgets()
+            profile = Profile(
+                name=self.selected_profile.name,
+                bindings=dict(self._draft_bindings),
+                description=self.selected_profile.description,
+            ).validate()
+        except ConfigError as exc:
+            self.status_label.configure(text=f"Config error: {exc}")
+            return False
+
+        from .controller import DryRunBackend, PyAutoGUIBackend
+
+        dry_run = bool(self.dry_run_switch.get())
+        backend = DryRunBackend() if dry_run else PyAutoGUIBackend()
+        runner = self._session_runner
+        if runner is None:
+            from .app import run_session
+
+            runner = run_session
+
+        self._stop_event = threading.Event()
+        self._pause_event = threading.Event()
+        self.settings = settings
+        self.start_btn.configure(state="disabled")
+        self.stop_btn.configure(state="normal")
+        self.pause_btn.configure(state="normal")
+        self.status_label.configure(text="Running...")
+
+        def _worker() -> None:
+            rc = 0
+            err: str | None = None
+            try:
+                rc = runner(
+                    settings,
+                    profile,
+                    backend,
+                    stop_event=self._stop_event,
+                    pause_event=self._pause_event,
+                    on_status=self._status_queue.put,
+                    dry_run=dry_run,
+                )
+            except Exception as exc:  # pragma: no cover - surfaced in GUI-007
+                log.exception("Engine thread failed")
+                rc = 1
+                err = str(exc)
+            self._status_queue.put({"stopped": True, "rc": rc, "error": err})
+
+        self._engine_thread = threading.Thread(target=_worker, daemon=True)
+        self._engine_thread.start()
+        if not self._polling:
+            self._polling = True
+            self.root.after(100, self._poll_status)
+        return True
+
+    @property
+    def is_running(self) -> bool:
+        return self._engine_thread is not None and self._engine_thread.is_alive()
+
+    def toggle_pause(self) -> bool:
+        """Toggle pause state while engine is running."""
+        if not self.is_running or self._pause_event is None:
+            return False
+        if self._pause_event.is_set():
+            self._pause_event.clear()
+            self.status_label.configure(text="Running...")
+            return False
+        self._pause_event.set()
+        self.status_label.configure(text="Paused")
+        return True
+
+    def stop_engine(self) -> None:
+        """Signal the engine worker to stop and wait cleanly for key release."""
+        if self._stop_event is not None:
+            self._stop_event.set()
+        if self._engine_thread is not None and self._engine_thread.is_alive():
+            self._engine_thread.join(timeout=2.0)
+        self._set_stopped_ui("Stopped")
+
+    def _set_stopped_ui(self, label_text: str) -> None:
+        self.start_btn.configure(state="normal")
+        self.stop_btn.configure(state="disabled")
+        self.pause_btn.configure(state="disabled")
+        self.status_label.configure(text=label_text)
+
+    def _poll_status(self) -> None:
+        stopped_msg: dict[str, Any] | None = None
+        while True:
+            try:
+                msg = self._status_queue.get_nowait()
+            except queue.Empty:
+                break
+            if msg.get("stopped"):
+                stopped_msg = msg
+            elif msg.get("paused"):
+                self.status_label.configure(text="Paused")
+            else:
+                fps = float(msg.get("fps", 0.0))
+                gesture = msg.get("gesture", "NONE")
+                self.status_label.configure(text=f"Running ({fps:.1f} FPS) - {gesture}")
+
+        if stopped_msg is not None:
+            self._polling = False
+            rc = stopped_msg.get("rc", 0)
+            err = stopped_msg.get("error")
+            if err:
+                self._set_stopped_ui(f"Error: {err}")
+            elif rc != 0:
+                self._set_stopped_ui("Camera error (stopped)")
+            else:
+                self._set_stopped_ui("Stopped")
+            return
+
+        if self.is_running:
+            self.root.after(100, self._poll_status)
+        else:
+            self._polling = False
+
+    def on_close(self) -> None:
+        """Ensure background engine stops and keys are released on window close."""
+        self.stop_engine()
+        self.root.destroy()
 
     def toggle_appearance(self) -> str:
         """Toggle between dark and light appearance modes."""

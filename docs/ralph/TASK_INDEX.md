@@ -1,6 +1,6 @@
 # GestureDrive — Ralph Task Index
 
-**Total Tasks:** 36 (`24 DONE`, `12 NOT_STARTED`)  
+**Total Tasks:** 36 (`25 DONE`, `11 NOT_STARTED`)  
 **Phases:** 9 (Phase 0 through Phase 8)
 
 ## Status Legend
@@ -58,7 +58,7 @@
 | Task ID | Title | Priority | Status | Dependencies | Spec |
 |---|---|---|---|---|---|
 | `CAL-001` | Implement landmark feature extraction & calibration capture | P2 | `DONE` | `GESTURE-001` | [CAL-001.md](TASKS/CAL-001.md) |
-| `CAL-002` | Implement `CalibratedClassifier` & `--calibration` flag | P2 | `NOT_STARTED` | `CAL-001` | [CAL-002.md](TASKS/CAL-002.md) |
+| `CAL-002` | Implement `CalibratedClassifier` & `--calibration` flag | P2 | `DONE` | `CAL-001` | [CAL-002.md](TASKS/CAL-002.md) |
 | `CAL-003` | Integrate calibration wizard in GUI & add tests | P2 | `NOT_STARTED` | `CAL-002`, `GUI-001` | [CAL-003.md](TASKS/CAL-003.md) |
 
 ## Phase 6: Custom Gesture Recording (`FR-18`)

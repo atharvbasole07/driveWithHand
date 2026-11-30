@@ -3,7 +3,7 @@
 ## Summary
 - **Current Phase:** Phase 2 (Settings GUI) — `IN_PROGRESS`
 - **Next Phase:** Phase 3 (System Tray & Global Hotkeys)
-- **Progress:** `13 / 36` tasks completed (`36.1%`)
+- **Progress:** `14 / 36` tasks completed (`38.9%`)
 - **Last Updated:** 2026-11-30
 
 ---
@@ -38,7 +38,7 @@
 | `GUI-004` | 2 | Implement settings sliders & toggle switches | `DONE` | feat/gui-004-settings-sliders | 2026-11-30 |
 | `GUI-005` | 2 | Implement key remapping UI & capture dialog | `DONE` | feat/gui-005-key-remapping | 2026-11-30 |
 | `GUI-006` | 2 | Implement background start/stop/pause engine controls | `DONE` | feat/gui-006-engine-controls | 2026-11-30 |
-| `GUI-007` | 2 | Add GUI validation, confirmation & error handling | `NOT_STARTED` | - | - |
+| `GUI-007` | 2 | Add GUI validation, confirmation & error handling | `DONE` | feat/gui-007-validation-errors | 2026-11-30 |
 | `GUI-008` | 2 | Add headless GUI unit & integration tests | `NOT_STARTED` | - | - |
 | `TRAY-001` | 3 | Implement system tray icon & menu (`--tray`) | `NOT_STARTED` | - | - |
 | `TRAY-002` | 3 | Implement configurable global hotkey toggle | `NOT_STARTED` | - | - |
@@ -80,3 +80,4 @@
 | 2026-11-30 | `GUI-004` | Built interactive sliders, entries, and switches for all 12 `Settings` fields with live labels and widget roundtrip tests. |
 | 2026-11-30 | `GUI-005` | Added `Profile.save()`, interactive bindings table, key capture dialog (`keysym_to_pyautogui`), and duplicate-key warnings (`66 passed`). |
 | 2026-11-30 | `GUI-006` | Added Start/Stop/Pause engine buttons, Dry Run switch, daemon `run_session()` worker, queue status polling, and `WM_DELETE_WINDOW` cleanup (`67 passed`). |
+| 2026-11-30 | `GUI-007` | Added confirmation dialogs, unsaved-profile-switch guard, camera error prompts, and worker-thread exception surfacing (`69 passed`). |

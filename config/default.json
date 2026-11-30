@@ -1,0 +1,14 @@
+{
+  "camera_index": 0,
+  "frame_width": 640,
+  "frame_height": 480,
+  "detection_confidence": 0.75,
+  "max_hands": 1,
+  "stable_frames": 3,
+  "no_hand_release_frames": 5,
+  "process_every": 1,
+  "tap_cooldown_ms": 300,
+  "mirror": true,
+  "flip_handedness": false,
+  "show_preview": true
+}

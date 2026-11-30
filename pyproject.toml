@@ -1,0 +1,12 @@
+[project]
+name = "gesturedrive"
+version = "1.0.0"
+description = "Hand-gesture keyboard controller for games and presentations"
+requires-python = ">=3.9"
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 110

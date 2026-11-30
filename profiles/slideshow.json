@@ -1,0 +1,9 @@
+{
+  "name": "Slideshow Presenter",
+  "description": "Peace sign = next slide, point = previous slide, fist = black screen.",
+  "bindings": {
+    "PEACE": {"key": "right", "mode": "tap"},
+    "POINT": {"key": "left",  "mode": "tap"},
+    "FIST":  {"key": "b",     "mode": "tap"}
+  }
+}

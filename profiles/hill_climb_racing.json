@@ -1,0 +1,9 @@
+{
+  "name": "Hill Climb Racing",
+  "description": "Open palm = gas, fist = brake, thumbs up = pause menu.",
+  "bindings": {
+    "OPEN_PALM": {"key": "right", "mode": "hold"},
+    "FIST":      {"key": "left",  "mode": "hold"},
+    "THUMBS_UP": {"key": "esc",   "mode": "tap"}
+  }
+}

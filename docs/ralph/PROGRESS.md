@@ -1,0 +1,70 @@
+# GestureDrive — Ralph Loop Progress Tracker
+
+## Summary
+- **Current Phase:** Phase 0 (Repository Audit & Planning) — `DONE`
+- **Next Phase:** Phase 1 (Core Hardening & Packaging) — **Awaiting Human PRD Approval**
+- **Progress:** `1 / 36` tasks completed (`2.8%`)
+- **Last Updated:** 2026-11-30
+
+---
+
+## Human Review Checkpoints
+| # | Milestone | Required Before | Status | Notes |
+|---|---|---|---|---|
+| 1 | Final PRD & Ralph Plan Approval | Phase 1 | `PENDING` | Planning phase complete |
+| 2 | Core Architecture Refactor (`CORE-002`, `CORE-003`) | Phase 2/4 integration | `PENDING` | `run_session()` + key validation |
+| 3 | Packaging Completion (`PKG-003`) | M1/M2 exe distribution | `PENDING` | Verify `.exe` on Windows |
+| 4 | Settings GUI Completion (`GUI-008`) | M2 sign-off | `PENDING` | Review UI/UX & thread safety |
+| 5 | Two-Hand Implementation (`GESTURE-005`) | M3 milestone | `PENDING` | Verify dual-hand + zero regression |
+| 6 | Calibration & Custom Gestures (`CAL-003`, `REC-003`) | M3 sign-off | `PENDING` | Review live accuracy & DTW latency |
+| 7 | Final Release (`INT-003`) | `v2.0.0` tag / `main` merge | `PENDING` | Full verification & release |
+
+---
+
+## Task Status Table
+
+| Task ID | Phase | Title | Status | Branch / Commit | Verified Date |
+|---|---|---|---|---|---|
+| `AUDIT-000` | 0 | Repository audit, PRD finalization & Ralph setup | `DONE` | planning-only | 2026-11-30 |
+| `CORE-001` | 1 | Add unit tests for CLI, HUD, camera & DryRunBackend | `NOT_STARTED` | - | - |
+| `CORE-002` | 1 | Harden Settings & Profile schema/key validation | `NOT_STARTED` | - | - |
+| `CORE-003` | 1 | Extract `run_session()` & fix per-binding tap cooldown | `NOT_STARTED` | - | - |
+| `PKG-001` | 1 | Create `GestureDrive.spec` PyInstaller configuration | `NOT_STARTED` | - | - |
+| `PKG-002` | 1 | Create `scripts/build.py` build & smoke-test script | `NOT_STARTED` | - | - |
+| `PKG-003` | 1 | Verify frozen `.exe` paths & update packaging docs | `NOT_STARTED` | - | - |
+| `GUI-001` | 2 | Create GUI application entry point (`--gui`) | `NOT_STARTED` | - | - |
+| `GUI-002` | 2 | Implement profile dropdown & bindings viewer | `NOT_STARTED` | - | - |
+| `GUI-003` | 2 | Implement configuration loading, save & reset in GUI | `NOT_STARTED` | - | - |
+| `GUI-004` | 2 | Implement settings sliders & toggle switches | `NOT_STARTED` | - | - |
+| `GUI-005` | 2 | Implement key remapping UI & capture dialog | `NOT_STARTED` | - | - |
+| `GUI-006` | 2 | Implement background start/stop/pause engine controls | `NOT_STARTED` | - | - |
+| `GUI-007` | 2 | Add GUI validation, confirmation & error handling | `NOT_STARTED` | - | - |
+| `GUI-008` | 2 | Add headless GUI unit & integration tests | `NOT_STARTED` | - | - |
+| `TRAY-001` | 3 | Implement system tray icon & menu (`--tray`) | `NOT_STARTED` | - | - |
+| `TRAY-002` | 3 | Implement configurable global hotkey toggle | `NOT_STARTED` | - | - |
+| `TRAY-003` | 3 | Add mocked tray & global hotkey tests | `NOT_STARTED` | - | - |
+| `GESTURE-001` | 4 | Add `HandRole` & dual-hand classification/stabilizers | `NOT_STARTED` | - | - |
+| `GESTURE-002` | 4 | Extend `Profile` / `Binding` schema for `hand` field | `NOT_STARTED` | - | - |
+| `GESTURE-003` | 4 | Extend `KeyController` for per-hand held-key routing | `NOT_STARTED` | - | - |
+| `GESTURE-004` | 4 | Integrate two-hand processing & HUD in `app.py` | `NOT_STARTED` | - | - |
+| `GESTURE-005` | 4 | Add two-hand unit & regression test suite | `NOT_STARTED` | - | - |
+| `CAL-001` | 5 | Implement landmark feature extraction & calibration capture | `NOT_STARTED` | - | - |
+| `CAL-002` | 5 | Implement `CalibratedClassifier` & `--calibration` flag | `NOT_STARTED` | - | - |
+| `CAL-003` | 5 | Integrate calibration wizard in GUI & add tests | `NOT_STARTED` | - | - |
+| `REC-001` | 6 | Implement landmark normalization, resampling & recording | `NOT_STARTED` | - | - |
+| `REC-002` | 6 | Implement DTW/Euclidean matcher & profile integration | `NOT_STARTED` | - | - |
+| `REC-003` | 6 | Integrate custom gesture GUI manager & add tests | `NOT_STARTED` | - | - |
+| `MOUSE-001` | 7 | Implement `MouseBackend` protocol & dry-run/PyAutoGUI backends | `NOT_STARTED` | - | - |
+| `MOUSE-002` | 7 | Implement index-tip cursor mapping with EMA smoothing | `NOT_STARTED` | - | - |
+| `MOUSE-003` | 7 | Implement pinch state machine (click, drag, right-click) | `NOT_STARTED` | - | - |
+| `MOUSE-004` | 7 | Add `mouse_control.json`, app-loop integration & tests | `NOT_STARTED` | - | - |
+| `INT-001` | 8 | Create end-to-end integration test suite & verify coverage | `NOT_STARTED` | - | - |
+| `INT-002` | 8 | Finalize README, PRD, ARCHITECTURE & DEVELOPMENT_GUIDE | `NOT_STARTED` | - | - |
+| `INT-003` | 8 | Final release preparation (`v2.0.0`, `CHANGELOG.md`, `.exe`) | `NOT_STARTED` | - | - |
+
+---
+
+## Iteration Log
+| Date | Task ID | Summary |
+|---|---|---|
+| 2026-11-30 | `AUDIT-000` | Audited existing codebase (`gesturedrive/`, `tests/`, `config/`, `profiles/`), finalized PRD v2.0, generated 35 Ralph-ready tasks, dependency graph, and execution plan. |

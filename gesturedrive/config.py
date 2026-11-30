@@ -5,12 +5,48 @@ import json
 import sys
 from dataclasses import dataclass, fields
 from pathlib import Path
-from typing import Dict, Optional
 
 from .gestures import Gesture
 
 ROOT = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent.parent))
 VALID_MODES = {"hold", "tap"}
+
+# Pure-Python allowlist matching PyAutoGUI's accepted key names (keeps config.py free of GUI imports).
+VALID_KEYS: frozenset[str] = frozenset(
+    {
+        " ", "!", '"', "#", "$", "%", "&", "'", "(", ")", "*", "+", ",", "-", ".", "/",
+        *"0123456789", ":", ";", "<", "=", ">", "?", "@", "[", "\\", "]", "^", "_", "`",
+        *"abcdefghijklmnopqrstuvwxyz", "{", "|", "}", "~",
+        *(f"f{i}" for i in range(1, 25)),
+        *(f"num{i}" for i in range(10)),
+        "accept", "add", "alt", "altleft", "altright", "apps", "backspace",
+        "browserback", "browserfavorites", "browserforward", "browserhome",
+        "browserrefresh", "browsersearch", "browserstop", "capslock", "clear",
+        "command", "convert", "ctrl", "ctrlleft", "ctrlright", "decimal",
+        "del", "delete", "divide", "down", "end", "enter", "esc", "escape",
+        "execute", "final", "fn", "hanguel", "hangul", "hanja", "help", "home",
+        "insert", "junja", "kana", "kanji", "launchapp1", "launchapp2",
+        "launchmail", "launchmediaselect", "left", "modechange", "multiply",
+        "nexttrack", "nonconvert", "numlock", "option", "optionleft", "optionright",
+        "pagedown", "pageup", "pause", "pgdn", "pgup", "playpause", "prevtrack",
+        "print", "printscreen", "prntscrn", "prtsc", "prtscr", "return", "right",
+        "scrolllock", "select", "separator", "shift", "shiftleft", "shiftright",
+        "sleep", "space", "stop", "subtract", "tab", "up", "volumedown",
+        "volumemute", "volumeup", "win", "winleft", "winright", "yen",
+    }
+)
+
+_INT_FIELDS = (
+    "camera_index",
+    "frame_width",
+    "frame_height",
+    "max_hands",
+    "stable_frames",
+    "no_hand_release_frames",
+    "process_every",
+    "tap_cooldown_ms",
+)
+_BOOL_FIELDS = ("mirror", "flip_handedness", "show_preview")
 
 
 class ConfigError(ValueError):
@@ -32,7 +68,22 @@ class Settings:
     flip_handedness: bool = False
     show_preview: bool = True
 
-    def validate(self) -> "Settings":
+    def validate(self) -> Settings:
+        for name in _INT_FIELDS:
+            val = getattr(self, name)
+            if not isinstance(val, int) or isinstance(val, bool):
+                raise ConfigError(f"{name} must be an integer")
+        for name in _BOOL_FIELDS:
+            if not isinstance(getattr(self, name), bool):
+                raise ConfigError(f"{name} must be a boolean")
+        if not isinstance(self.detection_confidence, (int, float)) or isinstance(
+            self.detection_confidence, bool
+        ):
+            raise ConfigError("detection_confidence must be a number")
+        if self.camera_index < 0:
+            raise ConfigError("camera_index must be >= 0")
+        if self.frame_width <= 0 or self.frame_height <= 0:
+            raise ConfigError("frame_width and frame_height must be > 0")
         if not 0.0 < self.detection_confidence <= 1.0:
             raise ConfigError("detection_confidence must be in (0, 1]")
         for name in ("stable_frames", "no_hand_release_frames", "process_every", "max_hands"):
@@ -43,7 +94,7 @@ class Settings:
         return self
 
     @classmethod
-    def load(cls, path: Optional[Path] = None) -> "Settings":
+    def load(cls, path: Path | None = None) -> Settings:
         path = Path(path) if path else ROOT / "config" / "default.json"
         if not path.exists():
             return cls().validate()
@@ -64,26 +115,39 @@ class Binding:
 @dataclass
 class Profile:
     name: str
-    bindings: Dict[str, Binding]
+    bindings: dict[str, Binding]
     description: str = ""
 
     @classmethod
-    def load(cls, path: Path) -> "Profile":
+    def load(cls, path: Path) -> Profile:
         data = _read_json(Path(path))
         if "name" not in data or "bindings" not in data:
             raise ConfigError("Profile needs 'name' and 'bindings'")
+        if not isinstance(data["name"], str) or not data["name"].strip():
+            raise ConfigError("Profile 'name' must be a non-empty string")
+        if not isinstance(data["bindings"], dict):
+            raise ConfigError("Profile 'bindings' must be a JSON object")
+        description = data.get("description", "")
+        if not isinstance(description, str):
+            raise ConfigError("Profile 'description' must be a string")
         valid_gestures = {g.name for g in Gesture}
-        bindings: Dict[str, Binding] = {}
+        bindings: dict[str, Binding] = {}
         for gesture, spec in data["bindings"].items():
             if gesture not in valid_gestures or gesture == "NONE":
                 raise ConfigError(f"Unknown gesture '{gesture}' in profile")
+            if not isinstance(spec, dict):
+                raise ConfigError(f"Binding for '{gesture}' must be a JSON object")
             mode = spec.get("mode", "hold")
             if mode not in VALID_MODES:
                 raise ConfigError(f"Invalid mode '{mode}' for {gesture}")
-            if not spec.get("key"):
+            raw_key = spec.get("key")
+            if not isinstance(raw_key, str) or not raw_key:
                 raise ConfigError(f"Missing 'key' for {gesture}")
-            bindings[gesture] = Binding(spec["key"], mode)
-        return cls(data["name"], bindings, data.get("description", ""))
+            norm_key = raw_key.lower()
+            if norm_key not in VALID_KEYS:
+                raise ConfigError(f"Unknown key '{raw_key}' for {gesture}")
+            bindings[gesture] = Binding(norm_key, mode)
+        return cls(data["name"], bindings, description)
 
 
 def resolve_profile_path(name_or_path: str) -> Path:
@@ -102,6 +166,11 @@ def list_profiles() -> list[str]:
 
 def _read_json(path: Path) -> dict:
     try:
-        return json.loads(path.read_text(encoding="utf-8"))
+        data = json.loads(path.read_text(encoding="utf-8"))
     except json.JSONDecodeError as exc:
         raise ConfigError(f"Invalid JSON in {path}: {exc}") from exc
+    except OSError as exc:
+        raise ConfigError(f"Cannot read {path}: {exc}") from exc
+    if not isinstance(data, dict):
+        raise ConfigError(f"Expected JSON object in {path}")
+    return data

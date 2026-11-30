@@ -3,7 +3,7 @@
 ## Summary
 - **Current Phase:** Phase 6 (Custom Gesture Recording) — `IN_PROGRESS`
 - **Next Phase:** Phase 7 (Mouse Control)
-- **Progress:** `27 / 36` tasks completed (`75.0%`)
+- **Progress:** `28 / 36` tasks completed (`77.8%`)
 - **Last Updated:** 2026-11-30
 
 ---
@@ -52,7 +52,7 @@
 | `CAL-002` | 5 | Implement `CalibratedClassifier` & `--calibration` flag | `DONE` | feat/cal-002-classifier | 2026-11-30 |
 | `CAL-003` | 5 | Integrate calibration wizard in GUI & add tests | `DONE` | feat/cal-003-wizard-tests | 2026-11-30 |
 | `REC-001` | 6 | Implement landmark normalization, resampling & recording | `DONE` | feat/rec-001-recording | 2026-11-30 |
-| `REC-002` | 6 | Implement DTW/Euclidean matcher & profile integration | `NOT_STARTED` | - | - |
+| `REC-002` | 6 | Implement DTW/Euclidean matcher & profile integration | `DONE` | feat/rec-002-matching | 2026-11-30 |
 | `REC-003` | 6 | Integrate custom gesture GUI manager & add tests | `NOT_STARTED` | - | - |
 | `MOUSE-001` | 7 | Implement `MouseBackend` protocol & dry-run/PyAutoGUI backends | `NOT_STARTED` | - | - |
 | `MOUSE-002` | 7 | Implement index-tip cursor mapping with EMA smoothing | `NOT_STARTED` | - | - |
@@ -94,3 +94,4 @@
 | 2026-11-30 | `CAL-002` | Added `CalibratedClassifier` with `classify()` fallback and wired `--calibration` CLI flag into `app.py` (`92 passed`). |
 | 2026-11-30 | `CAL-003` | Added GUI Calibration Wizard & Reset Calibration, plus `tests/test_calibration.py` achieving 92% coverage (`98 passed` total, `ruff` clean). |
 | 2026-11-30 | `REC-001` | Added `gesturedrive/recorder.py` (`normalize_landmarks`, `resample_sequence`, `CustomGestureTemplate`, `GestureRecorder`) with name sanitization. |
+| 2026-11-30 | `REC-002` | Added `dtw_distance()`, `CustomGestureMatcher`, custom-gesture profile validation, and built-in-first classifier fallback in `app.py` (`98 passed`). |

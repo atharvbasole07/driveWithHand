@@ -56,27 +56,28 @@ class KeyController:
         self.backend = backend
         self.tap_cooldown = tap_cooldown_ms / 1000.0
         self._clock = clock
-        self._active: dict[HandRole | None, Gesture] = {}
+        self._active: dict[HandRole | None, Gesture | str] = {}
         self._held: dict[HandRole | None, str | None] = {}
         self._key_refcounts: dict[str, int] = {}
         self._last_taps: dict[tuple[HandRole | None, str], float] = {}
 
     @property
-    def active(self) -> Gesture:
+    def active(self) -> Gesture | str:
         """Return active gesture for single-hand mode (or NONE)."""
         return self._active.get(None, Gesture.NONE)
 
-    def active_for(self, hand_role: HandRole | None) -> Gesture:
+    def active_for(self, hand_role: HandRole | None) -> Gesture | str:
         """Return active gesture for the specified hand slot."""
         return self._active.get(hand_role, Gesture.NONE)
 
-    def apply(self, gesture: Gesture, hand_role: HandRole | None = None) -> None:
+    def apply(self, gesture: Gesture | str, hand_role: HandRole | None = None) -> None:
         """Call every frame with the stable gesture; acts only on change."""
         if gesture == self._active.get(hand_role, Gesture.NONE):
             return
         self._release_held(hand_role)
         self._active[hand_role] = gesture
-        binding = self.profile.get_binding(gesture.name, hand_role)
+        gesture_name = gesture.name if isinstance(gesture, Gesture) else str(gesture)
+        binding = self.profile.get_binding(gesture_name, hand_role)
         if binding is None:
             return
         if binding.mode == "hold":
@@ -87,7 +88,7 @@ class KeyController:
             self._held[hand_role] = binding.key
         else:  # tap
             now = self._clock()
-            tap_key = (hand_role, gesture.name)
+            tap_key = (hand_role, gesture_name)
             last_tap = self._last_taps.get(tap_key, -1e9)
             if now - last_tap >= self.tap_cooldown:
                 self.backend.key_down(binding.key)

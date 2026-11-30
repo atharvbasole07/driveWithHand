@@ -93,15 +93,15 @@ class Stabilizer:
             raise ValueError("frame counts must be >= 1")
         self.required = required
         self.none_required = none_required
-        self._stable = Gesture.NONE
-        self._candidate = Gesture.NONE
+        self._stable: Gesture | str = Gesture.NONE
+        self._candidate: Gesture | str = Gesture.NONE
         self._count = 0
 
     @property
-    def stable(self) -> Gesture:
+    def stable(self) -> Gesture | str:
         return self._stable
 
-    def update(self, raw: Gesture) -> Gesture:
+    def update(self, raw: Gesture | str) -> Gesture | str:
         if raw == self._stable:
             self._candidate, self._count = raw, 0
             return self._stable
@@ -130,10 +130,10 @@ class MultiHandStabilizer:
         }
 
     @property
-    def stable(self) -> dict[HandRole, Gesture]:
+    def stable(self) -> dict[HandRole, Gesture | str]:
         return {role: stab.stable for role, stab in self._stabilizers.items()}
 
-    def update(self, raw: Mapping[HandRole, Gesture]) -> dict[HandRole, Gesture]:
+    def update(self, raw: Mapping[HandRole, Gesture | str]) -> dict[HandRole, Gesture | str]:
         return {
             role: stab.update(raw.get(role, Gesture.NONE))
             for role, stab in self._stabilizers.items()

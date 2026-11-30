@@ -1,6 +1,6 @@
 # GestureDrive — Ralph Task Index
 
-**Total Tasks:** 36 (`28 DONE`, `8 NOT_STARTED`)  
+**Total Tasks:** 36 (`29 DONE`, `7 NOT_STARTED`)  
 **Phases:** 9 (Phase 0 through Phase 8)
 
 ## Status Legend
@@ -66,7 +66,7 @@
 |---|---|---|---|---|---|
 | `REC-001` | Implement landmark normalization, resampling & recording | P2 | `DONE` | `GESTURE-001` | [REC-001.md](TASKS/REC-001.md) |
 | `REC-002` | Implement DTW/Euclidean matcher & profile integration | P2 | `DONE` | `REC-001`, `GESTURE-002` | [REC-002.md](TASKS/REC-002.md) |
-| `REC-003` | Integrate custom gesture GUI manager & add tests | P2 | `NOT_STARTED` | `REC-002`, `GUI-001` | [REC-003.md](TASKS/REC-003.md) |
+| `REC-003` | Integrate custom gesture GUI manager & add tests | P2 | `DONE` | `REC-002`, `GUI-001` | [REC-003.md](TASKS/REC-003.md) |
 
 ## Phase 7: Mouse-Control Support (`FR-19`)
 | Task ID | Title | Priority | Status | Dependencies | Spec |

@@ -23,6 +23,12 @@ from .config import (
     resolve_profile_path,
 )
 from .gestures import Gesture
+from .recorder import (
+    CustomGestureMatcher,
+    CustomGestureTemplate,
+    GestureRecorder,
+    list_custom_gestures,
+)
 
 log = logging.getLogger("gesturedrive")
 
@@ -257,6 +263,7 @@ class GestureDriveGUI:
         self.tabs.grid(row=0, column=0, padx=8, pady=8, sticky="nsew")
         self.profile_tab = self.tabs.add("Profile & Bindings")
         self.settings_tab = self.tabs.add("Settings")
+        self.custom_tab = self.tabs.add("Custom Gestures")
 
         self.profile_name_label = ctk.CTkLabel(
             self.profile_tab,
@@ -332,6 +339,8 @@ class GestureDriveGUI:
             command=self.reset_settings,
         )
         self.reset_settings_btn.pack(side="left")
+
+        self._build_custom_gestures_tab()
 
         self.status_bar = ctk.CTkFrame(self.root, height=32, corner_radius=0)
         self.status_bar.grid(row=1, column=0, columnspan=2, sticky="ew")
@@ -493,13 +502,14 @@ class GestureDriveGUI:
             child.destroy()
         if self.selected_profile is None:
             return
-        for g in Gesture:
-            if g == Gesture.NONE:
-                continue
-            binding = self._draft_bindings.get(g.name)
+        gesture_names = [g.name for g in Gesture if g != Gesture.NONE] + [
+            name for name in list_custom_gestures() if name not in {g.name for g in Gesture}
+        ]
+        for gname in gesture_names:
+            binding = self._draft_bindings.get(gname)
             row = ctk.CTkFrame(self.bindings_frame, fg_color="transparent")
             row.pack(fill="x", padx=6, pady=4)
-            ctk.CTkLabel(row, text=g.name, width=120, anchor="w").pack(side="left")
+            ctk.CTkLabel(row, text=gname, width=120, anchor="w").pack(side="left")
             key_text = binding.key if binding else "(unbound)"
             ctk.CTkLabel(row, text=key_text, width=90, anchor="w").pack(side="left", padx=6)
 
@@ -507,7 +517,7 @@ class GestureDriveGUI:
                 seg = ctk.CTkSegmentedButton(
                     row,
                     values=["hold", "tap"],
-                    command=lambda mode, gname=g.name: self.set_binding_mode(gname, mode),
+                    command=lambda mode, gn=gname: self.set_binding_mode(gn, mode),
                     width=110,
                 )
                 seg.set(binding.mode)
@@ -517,14 +527,14 @@ class GestureDriveGUI:
                 row,
                 text="Edit" if binding else "Assign",
                 width=70,
-                command=lambda gname=g.name: self._open_key_capture(gname),
+                command=lambda gn=gname: self._open_key_capture(gn),
             ).pack(side="right", padx=(4, 0))
             if binding is not None:
                 ctk.CTkButton(
                     row,
                     text="Clear",
                     width=64,
-                    command=lambda gname=g.name: self.clear_binding(gname),
+                    command=lambda gn=gname: self.clear_binding(gn),
                 ).pack(side="right")
 
     def set_binding_key(self, gesture_name: str, key: str) -> None:
@@ -899,6 +909,144 @@ class GestureDriveGUI:
         except OSError as exc:
             self._show_error("Calibration Error", str(exc))
             return False
+
+    def _build_custom_gestures_tab(self) -> None:
+        top = ctk.CTkFrame(self.custom_tab, fg_color="transparent")
+        top.pack(padx=12, pady=(10, 6), fill="x")
+        ctk.CTkLabel(
+            top,
+            text="Recorded Custom Gestures",
+            font=ctk.CTkFont(size=16, weight="bold"),
+        ).pack(side="left")
+        ctk.CTkButton(top, text="Record New", command=self.open_record_gesture_dialog, width=110).pack(
+            side="right"
+        )
+        self.custom_status_label = ctk.CTkLabel(self.custom_tab, text="", anchor="w", wraplength=540)
+        self.custom_status_label.pack(padx=12, pady=(0, 6), fill="x")
+        self.custom_list_frame = ctk.CTkScrollableFrame(self.custom_tab)
+        self.custom_list_frame.pack(padx=12, pady=(0, 12), fill="both", expand=True)
+        self.refresh_custom_gestures()
+
+    def refresh_custom_gestures(self) -> list[str]:
+        """Reload the Custom Gestures list from config/custom_gestures/."""
+        for child in self.custom_list_frame.winfo_children():
+            child.destroy()
+        names = list_custom_gestures()
+        if not names:
+            ctk.CTkLabel(
+                self.custom_list_frame,
+                text="No custom gestures recorded yet.",
+                anchor="w",
+            ).pack(padx=8, pady=6, fill="x")
+            return []
+        for name in names:
+            row = ctk.CTkFrame(self.custom_list_frame, fg_color="transparent")
+            row.pack(fill="x", padx=6, pady=4)
+            ctk.CTkLabel(row, text=name, anchor="w").pack(side="left", padx=4)
+            ctk.CTkButton(
+                row,
+                text="Delete",
+                width=72,
+                fg_color="#c62828",
+                command=lambda n=name: self.delete_custom_gesture(n),
+            ).pack(side="right", padx=(4, 0))
+            ctk.CTkButton(
+                row,
+                text="Test",
+                width=64,
+                command=lambda n=name: self.test_custom_gesture_match(n, []),
+            ).pack(side="right")
+        return names
+
+    def delete_custom_gesture(self, name: str) -> bool:
+        """Confirm and delete a custom gesture template."""
+        extra = " (currently used in active profile!)" if name in self._draft_bindings else ""
+        if not self._confirm("Delete Custom Gesture", f"Delete custom gesture '{name}'?{extra}"):
+            return False
+        try:
+            removed = CustomGestureTemplate.delete(name)
+        except ConfigError as exc:
+            self._show_error("Delete Error", str(exc))
+            return False
+        if removed:
+            self.custom_status_label.configure(text=f"Deleted '{name}'", text_color="#4ecdc4")
+            self.refresh_custom_gestures()
+            self._render_bindings_editor()
+        return removed
+
+    def test_custom_gesture_match(self, name: str, lm_list: Any) -> tuple[str | None, float]:
+        """Score a live landmark frame against saved custom gesture templates."""
+        matcher = CustomGestureMatcher.from_directory()
+        matched, dist = matcher.match(lm_list)
+        if matched == name:
+            self.custom_status_label.configure(
+                text=f"Matched '{name}' (dist={dist:.3f})", text_color="#4ecdc4"
+            )
+        else:
+            self.custom_status_label.configure(
+                text=f"No match for '{name}' (best={matched or 'NONE'}, dist={dist:.3f})",
+                text_color="#f7b731",
+            )
+        return matched, dist
+
+    def open_record_gesture_dialog(self) -> Any:
+        """Open the custom gesture recording dialog."""
+        recorder = GestureRecorder()
+        dialog = ctk.CTkToplevel(self.root)
+        dialog.title("Record Custom Gesture")
+        dialog.geometry("380x240")
+        dialog.grab_set()
+
+        name_entry = ctk.CTkEntry(dialog, placeholder_text="Gesture name (e.g. wave)")
+        name_entry.pack(padx=16, pady=(18, 8), fill="x")
+
+        kind_seg = ctk.CTkSegmentedButton(dialog, values=["static", "dynamic"])
+        kind_seg.set("dynamic")
+        kind_seg.pack(padx=16, pady=6)
+
+        state_lbl = ctk.CTkLabel(dialog, text="Enter a name and start recording.")
+        state_lbl.pack(pady=6)
+
+        def _start() -> None:
+            try:
+                recorder.start(str(name_entry.get()), kind=str(kind_seg.get()))
+                state_lbl.configure(text=f"Recording '{recorder.name}'...")
+            except (ConfigError, ValueError) as exc:
+                self._show_error("Invalid Gesture", str(exc))
+
+        def _feed_frame(lm_list: Any) -> bool:
+            ok = recorder.add_frame(lm_list)
+            if recorder.state == "complete":
+                state_lbl.configure(text="Recording complete! Click Save.")
+            return ok
+
+        def _save_and_close() -> None:
+            try:
+                tpl = recorder.finalize()
+                tpl.save()
+                self.custom_status_label.configure(
+                    text=f"Saved custom gesture '{tpl.name}'", text_color="#4ecdc4"
+                )
+                self.refresh_custom_gestures()
+                self._render_bindings_editor()
+                dialog.destroy()
+            except (ConfigError, ValueError) as exc:
+                self._show_error("Recording Error", str(exc))
+
+        btns = ctk.CTkFrame(dialog, fg_color="transparent")
+        btns.pack(pady=10)
+        ctk.CTkButton(btns, text="Start", width=80, command=_start).pack(side="left", padx=4)
+        ctk.CTkButton(btns, text="Save", width=80, command=_save_and_close).pack(side="left", padx=4)
+        ctk.CTkButton(btns, text="Cancel", width=80, command=dialog.destroy).pack(side="left", padx=4)
+
+        dialog._recorder = recorder
+        dialog._name_entry = name_entry
+        dialog._kind_seg = kind_seg
+        dialog._start = _start
+        dialog._feed_frame = _feed_frame
+        dialog._save_and_close = _save_and_close
+        dialog.protocol("WM_DELETE_WINDOW", dialog.destroy)
+        return dialog
 
     def toggle_appearance(self) -> str:
         """Toggle between dark and light appearance modes."""

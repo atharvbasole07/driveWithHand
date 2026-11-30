@@ -1,9 +1,9 @@
 # GestureDrive — Ralph Loop Progress Tracker
 
 ## Summary
-- **Current Phase:** Phase 6 (Custom Gesture Recording) — `IN_PROGRESS`
-- **Next Phase:** Phase 7 (Mouse Control)
-- **Progress:** `28 / 36` tasks completed (`77.8%`)
+- **Current Phase:** Phase 6 (Custom Gesture Recording) — `DONE`
+- **Next Phase:** Phase 7 (Mouse Control) — **Awaiting Checkpoint #6 Approval**
+- **Progress:** `29 / 36` tasks completed (`80.6%`)
 - **Last Updated:** 2026-11-30
 
 ---
@@ -16,7 +16,7 @@
 | 3 | Packaging Completion (`PKG-003`) | M1/M2 exe distribution | `APPROVED` | Approved 2026-11-30 |
 | 4 | Settings GUI Completion (`GUI-008`) | M2 sign-off | `APPROVED` | Approved 2026-11-30 |
 | 5 | Two-Hand Implementation (`GESTURE-005`) | M3 milestone | `APPROVED` | Approved 2026-11-30 |
-| 6 | Calibration & Custom Gestures (`CAL-003`, `REC-003`) | M3 sign-off | `PENDING` | Review live accuracy & DTW latency |
+| 6 | Calibration & Custom Gestures (`CAL-003`, `REC-003`) | M3 sign-off | `PENDING_REVIEW` | Review live accuracy & DTW latency |
 | 7 | Final Release (`INT-003`) | `v2.0.0` tag / `main` merge | `PENDING` | Full verification & release |
 
 ---
@@ -53,7 +53,7 @@
 | `CAL-003` | 5 | Integrate calibration wizard in GUI & add tests | `DONE` | feat/cal-003-wizard-tests | 2026-11-30 |
 | `REC-001` | 6 | Implement landmark normalization, resampling & recording | `DONE` | feat/rec-001-recording | 2026-11-30 |
 | `REC-002` | 6 | Implement DTW/Euclidean matcher & profile integration | `DONE` | feat/rec-002-matching | 2026-11-30 |
-| `REC-003` | 6 | Integrate custom gesture GUI manager & add tests | `NOT_STARTED` | - | - |
+| `REC-003` | 6 | Integrate custom gesture GUI manager & add tests | `DONE` | feat/rec-003-gui-tests | 2026-11-30 |
 | `MOUSE-001` | 7 | Implement `MouseBackend` protocol & dry-run/PyAutoGUI backends | `NOT_STARTED` | - | - |
 | `MOUSE-002` | 7 | Implement index-tip cursor mapping with EMA smoothing | `NOT_STARTED` | - | - |
 | `MOUSE-003` | 7 | Implement pinch state machine (click, drag, right-click) | `NOT_STARTED` | - | - |
@@ -95,3 +95,4 @@
 | 2026-11-30 | `CAL-003` | Added GUI Calibration Wizard & Reset Calibration, plus `tests/test_calibration.py` achieving 92% coverage (`98 passed` total, `ruff` clean). |
 | 2026-11-30 | `REC-001` | Added `gesturedrive/recorder.py` (`normalize_landmarks`, `resample_sequence`, `CustomGestureTemplate`, `GestureRecorder`) with name sanitization. |
 | 2026-11-30 | `REC-002` | Added `dtw_distance()`, `CustomGestureMatcher`, custom-gesture profile validation, and built-in-first classifier fallback in `app.py` (`98 passed`). |
+| 2026-11-30 | `REC-003` | Added Custom Gestures GUI manager (Record/Test/Delete) & `tests/test_recorder.py` achieving 91% coverage (`106 passed` total, `ruff` clean). |

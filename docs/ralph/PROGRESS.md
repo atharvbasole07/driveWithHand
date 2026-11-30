@@ -1,8 +1,8 @@
 # GestureDrive — Ralph Loop Progress Tracker
 
 ## Summary
-- **Current Phase:** Phase 4 (Two-Hand Gesture Support) — `DONE`
-- **Next Phase:** Phase 5 (Gesture Calibration) — **Awaiting Checkpoint #5 Approval**
+- **Current Phase:** Phase 5 (Gesture Calibration) — `IN_PROGRESS`
+- **Next Phase:** Phase 6 (Custom Gesture Recording)
 - **Progress:** `23 / 36` tasks completed (`63.9%`)
 - **Last Updated:** 2026-11-30
 
@@ -15,7 +15,7 @@
 | 2 | Core Architecture Refactor (`CORE-002`, `CORE-003`) | Phase 2/4 integration | `APPROVED` | Approved 2026-11-30 |
 | 3 | Packaging Completion (`PKG-003`) | M1/M2 exe distribution | `APPROVED` | Approved 2026-11-30 |
 | 4 | Settings GUI Completion (`GUI-008`) | M2 sign-off | `APPROVED` | Approved 2026-11-30 |
-| 5 | Two-Hand Implementation (`GESTURE-005`) | M3 milestone | `PENDING_REVIEW` | Verify dual-hand + zero regression |
+| 5 | Two-Hand Implementation (`GESTURE-005`) | M3 milestone | `APPROVED` | Approved 2026-11-30 |
 | 6 | Calibration & Custom Gestures (`CAL-003`, `REC-003`) | M3 sign-off | `PENDING` | Review live accuracy & DTW latency |
 | 7 | Final Release (`INT-003`) | `v2.0.0` tag / `main` merge | `PENDING` | Full verification & release |
 

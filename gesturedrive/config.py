@@ -3,10 +3,10 @@ from __future__ import annotations
 
 import json
 import sys
-from dataclasses import asdict, dataclass, fields
+from dataclasses import asdict, dataclass, field, fields
 from pathlib import Path
 
-from .gestures import Gesture
+from .gestures import Gesture, HandRole
 
 
 def _resolve_root() -> Path:
@@ -15,6 +15,7 @@ def _resolve_root() -> Path:
 
 ROOT = _resolve_root()
 VALID_MODES = {"hold", "tap"}
+VALID_HANDS = {"left", "right", "any"}
 
 # Pure-Python allowlist matching PyAutoGUI's accepted key names (keeps config.py free of GUI imports).
 VALID_KEYS: frozenset[str] = frozenset(
@@ -129,6 +130,34 @@ class Settings:
 class Binding:
     key: str
     mode: str = "hold"
+    hand: str | None = None
+
+
+def _normalize_hand(raw_hand: object, gesture: str) -> str | None:
+    if raw_hand is None:
+        return None
+    if not isinstance(raw_hand, str):
+        raise ConfigError(f"Invalid hand '{raw_hand}' for {gesture}")
+    norm = raw_hand.strip().lower()
+    if norm not in VALID_HANDS:
+        raise ConfigError(f"Invalid hand '{raw_hand}' for {gesture}")
+    return None if norm == "any" else norm
+
+
+def _parse_binding_spec(spec: object, gesture: str) -> Binding:
+    if not isinstance(spec, dict):
+        raise ConfigError(f"Binding for '{gesture}' must be a JSON object")
+    mode = spec.get("mode", "hold")
+    if mode not in VALID_MODES:
+        raise ConfigError(f"Invalid mode '{mode}' for {gesture}")
+    raw_key = spec.get("key")
+    if not isinstance(raw_key, str) or not raw_key:
+        raise ConfigError(f"Missing 'key' for {gesture}")
+    norm_key = raw_key.lower()
+    if norm_key not in VALID_KEYS:
+        raise ConfigError(f"Unknown key '{raw_key}' for {gesture}")
+    hand = _normalize_hand(spec.get("hand"), gesture)
+    return Binding(norm_key, mode, hand)
 
 
 @dataclass
@@ -136,6 +165,26 @@ class Profile:
     name: str
     bindings: dict[str, Binding]
     description: str = ""
+    _hand_bindings: dict[tuple[str, str | None], Binding] = field(
+        default_factory=dict, repr=False, compare=False
+    )
+
+    def __post_init__(self) -> None:
+        if not self._hand_bindings:
+            for gesture, binding in self.bindings.items():
+                self._hand_bindings[(gesture, binding.hand)] = binding
+
+    @property
+    def is_two_hand(self) -> bool:
+        """True if any binding targets a specific hand ('left' or 'right')."""
+        return any(hand is not None for _, hand in self._hand_bindings)
+
+    def get_binding(self, gesture: str, hand: HandRole | str | None = None) -> Binding | None:
+        """Resolve binding for (gesture, hand), preferring exact hand match over 'any'."""
+        hand_key = hand.value if isinstance(hand, HandRole) else hand
+        if hand_key is not None and (gesture, hand_key) in self._hand_bindings:
+            return self._hand_bindings[(gesture, hand_key)]
+        return self._hand_bindings.get((gesture, None))
 
     @classmethod
     def load(cls, path: Path) -> Profile:
@@ -151,46 +200,60 @@ class Profile:
             raise ConfigError("Profile 'description' must be a string")
         valid_gestures = {g.name for g in Gesture}
         bindings: dict[str, Binding] = {}
-        for gesture, spec in data["bindings"].items():
+        hand_bindings: dict[tuple[str, str | None], Binding] = {}
+        for gesture, raw_spec in data["bindings"].items():
             if gesture not in valid_gestures or gesture == "NONE":
                 raise ConfigError(f"Unknown gesture '{gesture}' in profile")
-            if not isinstance(spec, dict):
-                raise ConfigError(f"Binding for '{gesture}' must be a JSON object")
-            mode = spec.get("mode", "hold")
-            if mode not in VALID_MODES:
-                raise ConfigError(f"Invalid mode '{mode}' for {gesture}")
-            raw_key = spec.get("key")
-            if not isinstance(raw_key, str) or not raw_key:
-                raise ConfigError(f"Missing 'key' for {gesture}")
-            norm_key = raw_key.lower()
-            if norm_key not in VALID_KEYS:
-                raise ConfigError(f"Unknown key '{raw_key}' for {gesture}")
-            bindings[gesture] = Binding(norm_key, mode)
-        return cls(data["name"], bindings, description)
+            specs = raw_spec if isinstance(raw_spec, list) else [raw_spec]
+            if not specs:
+                raise ConfigError(f"Binding list for '{gesture}' cannot be empty")
+            for spec in specs:
+                parsed = _parse_binding_spec(spec, gesture)
+                if (gesture, parsed.hand) in hand_bindings:
+                    raise ConfigError(f"Duplicate hand binding '{parsed.hand}' for {gesture}")
+                hand_bindings[(gesture, parsed.hand)] = parsed
+                bindings.setdefault(gesture, parsed)
+        return cls(data["name"], bindings, description, _hand_bindings=hand_bindings)
 
     def validate(self) -> Profile:
         """Validate profile name and all gesture bindings."""
         if not isinstance(self.name, str) or not self.name.strip():
             raise ConfigError("Profile 'name' must be a non-empty string")
         valid_gestures = {g.name for g in Gesture} - {"NONE"}
-        for gesture, binding in self.bindings.items():
+        entries = list(self._hand_bindings.items()) if self._hand_bindings else [
+            ((g, b.hand), b) for g, b in self.bindings.items()
+        ]
+        for (gesture, _hand), binding in entries:
             if gesture not in valid_gestures:
                 raise ConfigError(f"Unknown gesture '{gesture}' in profile")
             if binding.mode not in VALID_MODES:
                 raise ConfigError(f"Invalid mode '{binding.mode}' for {gesture}")
             if not binding.key or binding.key.lower() not in VALID_KEYS:
                 raise ConfigError(f"Unknown key '{binding.key}' for {gesture}")
+            if binding.hand not in (None, "left", "right"):
+                raise ConfigError(f"Invalid hand '{binding.hand}' for {gesture}")
         return self
 
     def save(self, path: Path) -> Path:
         """Validate and write profile as indented UTF-8 JSON."""
         self.validate()
+        grouped: dict[str, list[dict[str, str]]] = {}
+        entries = self._hand_bindings.items() if self._hand_bindings else {
+            (g, b.hand): b for g, b in self.bindings.items()
+        }.items()
+        for (gesture, _hand), b in entries:
+            item: dict[str, str] = {"key": b.key.lower(), "mode": b.mode}
+            if b.hand is not None:
+                item["hand"] = b.hand
+            grouped.setdefault(gesture, []).append(item)
+
+        serialized_bindings: dict[str, object] = {
+            g: items[0] if len(items) == 1 else items for g, items in grouped.items()
+        }
         payload = {
             "name": self.name,
             "description": self.description,
-            "bindings": {
-                g: {"key": b.key.lower(), "mode": b.mode} for g, b in self.bindings.items()
-            },
+            "bindings": serialized_bindings,
         }
         target = Path(path)
         try:

@@ -147,3 +147,33 @@ def test_profile_save_roundtrip_and_validation(tmp_path):
     bad = Profile("Bad", {"PEACE": Binding("bogus_key", "tap")})
     with pytest.raises(ConfigError):
         bad.save(target)
+
+
+def test_two_hand_profile_schema_and_lookup(tmp_path):
+    from gesturedrive.gestures import HandRole
+
+    single = Profile.load(resolve_profile_path("hill_climb_racing"))
+    assert single.is_two_hand is False
+    assert single.bindings["OPEN_PALM"].hand is None
+
+    two_hand = Profile.load(resolve_profile_path("racing_two_hand"))
+    assert two_hand.is_two_hand is True
+    assert two_hand.get_binding("OPEN_PALM", HandRole.LEFT).key == "right"
+    assert two_hand.get_binding("OPEN_PALM", HandRole.RIGHT).key == "space"
+    assert two_hand.get_binding("FIST", HandRole.LEFT).key == "left"
+    assert two_hand.get_binding("FIST", HandRole.RIGHT) is None
+
+    # Save & reload preserves multi-hand bindings
+    saved_path = tmp_path / "two_hand_copy.json"
+    two_hand.save(saved_path)
+    reloaded = Profile.load(saved_path)
+    assert reloaded.get_binding("OPEN_PALM", HandRole.RIGHT).key == "space"
+
+
+def test_profile_rejects_invalid_hand_value(tmp_path):
+    f = tmp_path / "bad_hand.json"
+    f.write_text(
+        json.dumps({"name": "x", "bindings": {"FIST": {"key": "a", "hand": "middle"}}})
+    )
+    with pytest.raises(ConfigError, match="Invalid hand"):
+        Profile.load(f)

@@ -1,0 +1,183 @@
+"""Headless unit tests for gesturedrive.gui using mocked CustomTkinter widgets."""
+from __future__ import annotations
+
+import json
+import sys
+from pathlib import Path
+from types import SimpleNamespace
+from typing import Any
+
+import pytest
+
+import gesturedrive.config as config_mod
+import gesturedrive.gui as gui_mod
+
+
+class _FakeWidget:
+    def __init__(self, *args, **kwargs) -> None:
+        self.kwargs = dict(kwargs)
+        self._text = kwargs.get("text", "")
+        self._values = list(kwargs.get("values", []))
+        self._value = kwargs.get("value", "")
+        self._children: list[_FakeWidget] = []
+        self._command = kwargs.get("command")
+        self._state = kwargs.get("state", "normal")
+        if args and isinstance(args[0], _FakeWidget):
+            args[0]._children.append(self)
+
+    def grid(self, *args, **kwargs) -> None:
+        pass
+
+    def grid_columnconfigure(self, *args, **kwargs) -> None:
+        pass
+
+    def grid_rowconfigure(self, *args, **kwargs) -> None:
+        pass
+
+    def grid_propagate(self, *args, **kwargs) -> None:
+        pass
+
+    def pack(self, *args, **kwargs) -> None:
+        pass
+
+    def configure(self, **kwargs) -> None:
+        self.kwargs.update(kwargs)
+        if "text" in kwargs:
+            self._text = kwargs["text"]
+        if "values" in kwargs:
+            self._values = list(kwargs["values"])
+        if "state" in kwargs:
+            self._state = kwargs["state"]
+
+    def set(self, value: Any) -> None:
+        self._value = value
+
+    def get(self) -> Any:
+        return self._value
+
+    def cget(self, key: str):
+        if key == "text":
+            return self._text
+        return self.kwargs.get(key)
+
+    def winfo_children(self) -> list[_FakeWidget]:
+        return list(self._children)
+
+    def destroy(self) -> None:
+        self._children.clear()
+
+
+class _FakeTabview(_FakeWidget):
+    def __init__(self, *args, **kwargs) -> None:
+        super().__init__(*args, **kwargs)
+        self._tabs: dict[str, _FakeWidget] = {}
+
+    def add(self, name: str) -> _FakeWidget:
+        tab = _FakeWidget(self, text=name)
+        self._tabs[name] = tab
+        return tab
+
+
+class _FakeCTkRoot(_FakeWidget):
+    def __init__(self) -> None:
+        super().__init__()
+        self._title = ""
+        self._geometry = ""
+        self._protocols: dict[str, object] = {}
+
+    def title(self, value: str) -> None:
+        self._title = value
+
+    def geometry(self, value: str) -> None:
+        self._geometry = value
+
+    def minsize(self, w: int, h: int) -> None:
+        self._minsize = (w, h)
+
+    def protocol(self, name: str, fn) -> None:
+        self._protocols[name] = fn
+
+    def after(self, ms: int, fn) -> None:
+        pass
+
+    def mainloop(self) -> None:
+        pass
+
+
+class _FakeCTkModule(SimpleNamespace):
+    CTk = _FakeCTkRoot
+    CTkFrame = _FakeWidget
+    CTkScrollableFrame = _FakeWidget
+    CTkLabel = _FakeWidget
+    CTkButton = _FakeWidget
+    CTkComboBox = _FakeWidget
+    CTkTabview = _FakeTabview
+    CTkSlider = _FakeWidget
+    CTkSwitch = _FakeWidget
+    CTkEntry = _FakeWidget
+    CTkSegmentedButton = _FakeWidget
+    CTkToplevel = _FakeWidget
+    CTkFont = staticmethod(lambda **kw: kw)
+    set_appearance_mode = staticmethod(lambda mode: None)
+    set_default_color_theme = staticmethod(lambda theme: None)
+
+
+@pytest.fixture
+def headless_gui(monkeypatch, tmp_path: Path):
+    profiles_dir = tmp_path / "profiles"
+    config_dir = tmp_path / "config"
+    profiles_dir.mkdir()
+    config_dir.mkdir()
+    (profiles_dir / "hill_climb_racing.json").write_text(
+        json.dumps(
+            {
+                "name": "Hill Climb Racing",
+                "description": "Gas and brake",
+                "bindings": {"OPEN_PALM": {"key": "right", "mode": "hold"}},
+            }
+        )
+    )
+    (profiles_dir / "slideshow.json").write_text(
+        json.dumps({"name": "Slideshow", "bindings": {"PEACE": {"key": "right", "mode": "tap"}}})
+    )
+    (config_dir / "default.json").write_text(json.dumps({"stable_frames": 3}))
+
+    monkeypatch.setattr(config_mod, "ROOT", tmp_path)
+    monkeypatch.setattr(gui_mod, "ctk", _FakeCTkModule())
+
+    win = gui_mod.GestureDriveGUI(root=_FakeCTkRoot())
+    return win, tmp_path
+
+
+def test_gui_module_has_no_opencv_import() -> None:
+    assert "cv2" not in gui_mod.__dict__
+    assert "cv2" not in Path(gui_mod.__file__).read_text(encoding="utf-8")
+
+
+def test_gui_profile_dropdown_populates_and_selects(headless_gui) -> None:
+    win, _ = headless_gui
+    assert win.available_profiles == ["hill_climb_racing", "slideshow"]
+    assert win.selected_profile is not None
+    assert win.selected_profile.name == "Hill Climb Racing"
+
+    win.on_profile_selected("slideshow")
+    assert win.selected_profile.name == "Slideshow"
+
+
+def test_gui_corrupt_profile_shows_error_without_crash(headless_gui) -> None:
+    win, tmp_path = headless_gui
+    (tmp_path / "profiles" / "broken.json").write_text("{not valid json")
+    win.refresh_profiles()
+    win.on_profile_selected("broken")
+    assert win.selected_profile is None
+    assert "Invalid JSON" in win.profile_error_label.cget("text")
+
+
+def test_gui_empty_profiles_dir_handled(headless_gui) -> None:
+    win, tmp_path = headless_gui
+    for p in (tmp_path / "profiles").glob("*.json"):
+        p.unlink()
+    win.refresh_profiles()
+    assert win.selected_profile is None
+    assert win.profile_name_label.cget("text") == "No profiles found"
+    assert sys.version_info >= (3, 9)

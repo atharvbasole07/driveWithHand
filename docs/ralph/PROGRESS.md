@@ -3,7 +3,7 @@
 ## Summary
 - **Current Phase:** Phase 2 (Settings GUI) — `IN_PROGRESS`
 - **Next Phase:** Phase 3 (System Tray & Global Hotkeys)
-- **Progress:** `8 / 36` tasks completed (`22.2%`)
+- **Progress:** `9 / 36` tasks completed (`25.0%`)
 - **Last Updated:** 2026-11-30
 
 ---
@@ -33,7 +33,7 @@
 | `PKG-002` | 1 | Create `scripts/build.py` build & smoke-test script | `DONE` | feat/pkg-002-build-script | 2026-11-30 |
 | `PKG-003` | 1 | Verify frozen `.exe` paths & update packaging docs | `DONE` | feat/pkg-003-frozen-docs | 2026-11-30 |
 | `GUI-001` | 2 | Create GUI application entry point (`--gui`) | `DONE` | feat/gui-001-entry-point | 2026-11-30 |
-| `GUI-002` | 2 | Implement profile dropdown & bindings viewer | `NOT_STARTED` | - | - |
+| `GUI-002` | 2 | Implement profile dropdown & bindings viewer | `DONE` | feat/gui-002-profile-dropdown | 2026-11-30 |
 | `GUI-003` | 2 | Implement configuration loading, save & reset in GUI | `NOT_STARTED` | - | - |
 | `GUI-004` | 2 | Implement settings sliders & toggle switches | `NOT_STARTED` | - | - |
 | `GUI-005` | 2 | Implement key remapping UI & capture dialog | `NOT_STARTED` | - | - |
@@ -75,3 +75,4 @@
 | 2026-11-30 | `PKG-002` | Created `scripts/build.py`; verified full clean rebuild (`143.3 MB`) and `--version`, `--list-profiles`, and invalid-profile smoke tests. |
 | 2026-11-30 | `PKG-003` | Added `_MEIPASS` resource resolution test (`53 passed`), verified MediaPipe init inside `GestureDrive.exe --dry-run`, updated `README.md` & `DEVELOPMENT_GUIDE.md`. |
 | 2026-11-30 | `GUI-001` | Added `gesturedrive/gui.py` (`GestureDriveGUI`, `launch_gui`), `--gui` CLI flag in `app.py`, `customtkinter>=5.2` in `requirements.txt`. 55 tests green. |
+| 2026-11-30 | `GUI-002` | Added profile dropdown, Refresh button, bindings summary view, and `tests/test_gui.py` (`59 passed`); refactored `ROOT` helper in `config.py`. |

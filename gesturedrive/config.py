@@ -8,7 +8,12 @@ from pathlib import Path
 
 from .gestures import Gesture
 
-ROOT = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent.parent))
+
+def _resolve_root() -> Path:
+    return Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent.parent))
+
+
+ROOT = _resolve_root()
 VALID_MODES = {"hold", "tap"}
 
 # Pure-Python allowlist matching PyAutoGUI's accepted key names (keeps config.py free of GUI imports).

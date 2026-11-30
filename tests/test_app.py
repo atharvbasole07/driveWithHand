@@ -272,3 +272,10 @@ def test_parse_args_and_main_tray_dispatch(monkeypatch) -> None:
     monkeypatch.setattr(tray_mod, "launch_tray", fake_launch_tray)
     assert app.main(["--tray", "-p", "slideshow", "--dry-run"]) == 0
     assert captured == {"profile_name": "slideshow", "dry_run": True}
+
+
+def test_draw_hud_two_hand_status_text() -> None:
+    frame = np.zeros((240, 320, 3), dtype=np.uint8)
+    profile = Profile("Two", {"OPEN_PALM": Binding("right", "hold", "left")})
+    app.draw_hud(frame, profile, Gesture.NONE, 22.0, 10.0, False, False, status_text="L:OPEN_PALM R:FIST")
+    assert frame.sum() > 0

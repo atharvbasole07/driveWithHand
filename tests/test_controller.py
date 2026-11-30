@@ -69,6 +69,22 @@ def test_release_all_frees_held_key():
     assert c.active == Gesture.NONE
 
 
+def test_tap_cooldown_is_independent_per_gesture():
+    t = [0.0]
+    profile = Profile(
+        "slides",
+        {
+            "PEACE": Binding("right", "tap"),
+            "POINT": Binding("left", "tap"),
+        },
+    )
+    backend = FakeBackend()
+    c = KeyController(profile, backend, tap_cooldown_ms=300, clock=lambda: t[0])
+    c.apply(Gesture.PEACE)
+    c.apply(Gesture.POINT)
+    assert backend.events == [("down", "right"), ("up", "right"), ("down", "left"), ("up", "left")]
+
+
 def test_dry_run_backend_logs_events(caplog):
     backend = DryRunBackend()
     with caplog.at_level(logging.INFO):

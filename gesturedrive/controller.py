@@ -3,7 +3,8 @@ from __future__ import annotations
 
 import logging
 import time
-from typing import Callable, Optional, Protocol
+from collections.abc import Callable
+from typing import Protocol
 
 from .config import Profile
 from .gestures import Gesture
@@ -56,8 +57,8 @@ class KeyController:
         self.tap_cooldown = tap_cooldown_ms / 1000.0
         self._clock = clock
         self.active = Gesture.NONE
-        self._held: Optional[str] = None
-        self._last_tap = -1e9
+        self._held: str | None = None
+        self._last_taps: dict[str, float] = {}
 
     def apply(self, gesture: Gesture) -> None:
         """Call every frame with the stable gesture; acts only on change."""
@@ -73,10 +74,11 @@ class KeyController:
             self._held = binding.key
         else:  # tap
             now = self._clock()
-            if now - self._last_tap >= self.tap_cooldown:
+            last_tap = self._last_taps.get(gesture.name, -1e9)
+            if now - last_tap >= self.tap_cooldown:
                 self.backend.key_down(binding.key)
                 self.backend.key_up(binding.key)
-                self._last_tap = now
+                self._last_taps[gesture.name] = now
 
     def release_all(self) -> None:
         self._release_held()

@@ -3,7 +3,7 @@
 ## Summary
 - **Current Phase:** Phase 0 (Repository Audit & Planning) — `DONE`
 - **Next Phase:** Phase 1 (Core Hardening & Packaging) — **Awaiting Human PRD Approval**
-- **Progress:** `3 / 36` tasks completed (`8.3%`)
+- **Progress:** `4 / 36` tasks completed (`11.1%`)
 - **Last Updated:** 2026-11-30
 
 ---
@@ -28,7 +28,7 @@
 | `AUDIT-000` | 0 | Repository audit, PRD finalization & Ralph setup | `DONE` | planning-only | 2026-11-30 |
 | `CORE-001` | 1 | Add unit tests for CLI, HUD, camera & DryRunBackend | `DONE` | feat/core-001-core-tests | 2026-11-30 |
 | `CORE-002` | 1 | Harden Settings & Profile schema/key validation | `DONE` | feat/core-002-validation | 2026-11-30 |
-| `CORE-003` | 1 | Extract `run_session()` & fix per-binding tap cooldown | `NOT_STARTED` | - | - |
+| `CORE-003` | 1 | Extract `run_session()` & fix per-binding tap cooldown | `DONE` | feat/core-003-session-cooldown | 2026-11-30 |
 | `PKG-001` | 1 | Create `GestureDrive.spec` PyInstaller configuration | `NOT_STARTED` | - | - |
 | `PKG-002` | 1 | Create `scripts/build.py` build & smoke-test script | `NOT_STARTED` | - | - |
 | `PKG-003` | 1 | Verify frozen `.exe` paths & update packaging docs | `NOT_STARTED` | - | - |
@@ -70,3 +70,4 @@
 | 2026-11-30 | `AUDIT-000` | Audited existing codebase (`gesturedrive/`, `tests/`, `config/`, `profiles/`), finalized PRD v2.0, generated 35 Ralph-ready tasks, dependency graph, and execution plan. |
 | 2026-11-30 | `CORE-001` | Added `tests/__init__.py`, `conftest.py`, `test_camera.py`, `test_app.py`, `DryRunBackend` log test; fixed `ThreadedCamera.stop()` guard before `start()`. 39 tests green. |
 | 2026-11-30 | `CORE-002` | Added pure-Python PyAutoGUI `VALID_KEYS` allowlist, strict JSON root/field type checks, and resolution/camera bounds validation in `config.py`. 49 tests green. |
+| 2026-11-30 | `CORE-003` | Extracted `run_session()` with `stop_event`/`pause_event`/`on_status`, fixed per-gesture tap cooldown in `controller.py`, synced `process_every` with `Stabilizer`. 52 tests green (91% cov), `ruff` clean. |

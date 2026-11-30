@@ -4,8 +4,8 @@ Pure logic, with no OpenCV or MediaPipe imports, so it is fast to unit test.
 """
 from __future__ import annotations
 
+from collections.abc import Sequence
 from enum import Enum
-from typing import Sequence
 
 
 class Gesture(str, Enum):

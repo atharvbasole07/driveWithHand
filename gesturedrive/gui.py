@@ -9,7 +9,16 @@ from pathlib import Path
 from typing import Any
 
 from . import __version__
-from .config import ConfigError, Profile, Settings, list_profiles, resolve_profile_path
+from .config import (
+    VALID_KEYS,
+    Binding,
+    ConfigError,
+    Profile,
+    Settings,
+    list_profiles,
+    resolve_profile_path,
+)
+from .gestures import Gesture
 
 log = logging.getLogger("gesturedrive")
 
@@ -38,6 +47,51 @@ _SWITCH_SPECS: tuple[tuple[str, str], ...] = (
     ("flip_handedness", "Flip Handedness"),
     ("show_preview", "Show Preview Window"),
 )
+
+_TK_KEYSYM_MAP: dict[str, str] = {
+    "return": "enter",
+    "kp_enter": "enter",
+    "escape": "esc",
+    "prior": "pageup",
+    "next": "pagedown",
+    "control_l": "ctrlleft",
+    "control_r": "ctrlright",
+    "shift_l": "shiftleft",
+    "shift_r": "shiftright",
+    "alt_l": "altleft",
+    "alt_r": "altright",
+    "super_l": "winleft",
+    "super_r": "winright",
+    "plus": "+",
+    "minus": "-",
+    "equal": "=",
+    "comma": ",",
+    "period": ".",
+    "slash": "/",
+    "backslash": "\\",
+    "semicolon": ";",
+    "apostrophe": "'",
+    "grave": "`",
+    "bracketleft": "[",
+    "bracketright": "]",
+}
+
+
+def keysym_to_pyautogui(keysym: str) -> str | None:
+    """Translate a tkinter event keysym to a validated PyAutoGUI key name."""
+    if not keysym:
+        return None
+    low = keysym.lower()
+    mapped = _TK_KEYSYM_MAP.get(low, low)
+    return mapped if mapped in VALID_KEYS else None
+
+
+def find_duplicate_keys(bindings: dict[str, Binding]) -> list[str]:
+    """Return sorted key names assigned to more than one gesture."""
+    counts: dict[str, int] = {}
+    for b in bindings.values():
+        counts[b.key] = counts.get(b.key, 0) + 1
+    return sorted(k for k, n in counts.items() if n > 1)
 
 
 def format_bindings_summary(profile: Profile) -> list[str]:
@@ -73,6 +127,8 @@ class GestureDriveGUI:
         self.selected_profile: Profile | None = None
         self.selected_profile_path: Path | None = None
         self.available_profiles: list[str] = []
+        self._draft_bindings: dict[str, Binding] = {}
+        self._bindings_dirty = False
         self.settings, self._settings_load_error = self._load_initial_settings()
         self._slider_widgets: dict[str, tuple[Any, Any, bool]] = {}
         self._entry_widgets: dict[str, Any] = {}
@@ -166,7 +222,24 @@ class GestureDriveGUI:
         self.profile_error_label.pack(padx=12, pady=(0, 8), fill="x")
 
         self.bindings_frame = ctk.CTkScrollableFrame(self.profile_tab)
-        self.bindings_frame.pack(padx=12, pady=(0, 12), fill="both", expand=True)
+        self.bindings_frame.pack(padx=12, pady=(0, 8), fill="both", expand=True)
+
+        self.profile_actions = ctk.CTkFrame(self.profile_tab, fg_color="transparent")
+        self.profile_actions.pack(padx=12, pady=(0, 10), fill="x")
+
+        self.save_profile_btn = ctk.CTkButton(
+            self.profile_actions,
+            text="Save Profile",
+            command=self.save_profile,
+        )
+        self.save_profile_btn.pack(side="left", padx=(0, 8))
+
+        self.revert_profile_btn = ctk.CTkButton(
+            self.profile_actions,
+            text="Revert",
+            command=self.revert_profile,
+        )
+        self.revert_profile_btn.pack(side="left")
 
         self.settings_scroll = ctk.CTkScrollableFrame(self.settings_tab)
         self.settings_scroll.pack(padx=12, pady=(8, 8), fill="both", expand=True)
@@ -282,10 +355,12 @@ class GestureDriveGUI:
             self.profile_combo.set("(none)")
             self.selected_profile = None
             self.selected_profile_path = None
+            self._draft_bindings = {}
+            self._bindings_dirty = False
             self.profile_name_label.configure(text="No profiles found")
             self.profile_desc_label.configure(text="Add a .json profile inside the profiles/ directory.")
             self.profile_error_label.configure(text="")
-            self._render_bindings([])
+            self._render_bindings_editor()
             return
 
         self.profile_combo.configure(values=profiles)
@@ -309,25 +384,147 @@ class GestureDriveGUI:
         except ConfigError as exc:
             self.selected_profile = None
             self.selected_profile_path = None
+            self._draft_bindings = {}
+            self._bindings_dirty = False
             self.profile_name_label.configure(text=f"Invalid profile: {name}")
             self.profile_desc_label.configure(text="")
-            self.profile_error_label.configure(text=str(exc))
-            self._render_bindings([])
+            self.profile_error_label.configure(text=str(exc), text_color="#ff6b6b")
+            self._render_bindings_editor()
             return
 
         self.selected_profile = profile
         self.selected_profile_path = path
+        self._draft_bindings = dict(profile.bindings)
+        self._bindings_dirty = False
         self.profile_name_label.configure(text=profile.name)
         self.profile_desc_label.configure(text=profile.description or "No description.")
-        self.profile_error_label.configure(text="")
-        self._render_bindings(format_bindings_summary(profile))
+        self._update_duplicate_warning()
+        self._render_bindings_editor()
 
-    def _render_bindings(self, lines: list[str]) -> None:
+    def _update_duplicate_warning(self) -> None:
+        dups = find_duplicate_keys(self._draft_bindings)
+        if dups:
+            self.profile_error_label.configure(
+                text=f"Warning: duplicate key assignment ({', '.join(dups)})",
+                text_color="#f7b731",
+            )
+        else:
+            self.profile_error_label.configure(text="", text_color="#ff6b6b")
+
+    def _render_bindings_editor(self) -> None:
         for child in self.bindings_frame.winfo_children():
             child.destroy()
-        for line in lines:
-            lbl = ctk.CTkLabel(self.bindings_frame, text=line, anchor="w")
-            lbl.pack(padx=8, pady=4, fill="x")
+        if self.selected_profile is None:
+            return
+        for g in Gesture:
+            if g == Gesture.NONE:
+                continue
+            binding = self._draft_bindings.get(g.name)
+            row = ctk.CTkFrame(self.bindings_frame, fg_color="transparent")
+            row.pack(fill="x", padx=6, pady=4)
+            ctk.CTkLabel(row, text=g.name, width=120, anchor="w").pack(side="left")
+            key_text = binding.key if binding else "(unbound)"
+            ctk.CTkLabel(row, text=key_text, width=90, anchor="w").pack(side="left", padx=6)
+
+            if binding is not None:
+                seg = ctk.CTkSegmentedButton(
+                    row,
+                    values=["hold", "tap"],
+                    command=lambda mode, gname=g.name: self.set_binding_mode(gname, mode),
+                    width=110,
+                )
+                seg.set(binding.mode)
+                seg.pack(side="left", padx=6)
+
+            ctk.CTkButton(
+                row,
+                text="Edit" if binding else "Assign",
+                width=70,
+                command=lambda gname=g.name: self._open_key_capture(gname),
+            ).pack(side="right", padx=(4, 0))
+            if binding is not None:
+                ctk.CTkButton(
+                    row,
+                    text="Clear",
+                    width=64,
+                    command=lambda gname=g.name: self.clear_binding(gname),
+                ).pack(side="right")
+
+    def set_binding_key(self, gesture_name: str, key: str) -> None:
+        """Assign or update the key for a gesture in the draft profile."""
+        norm = key.strip().lower()
+        if norm not in VALID_KEYS:
+            raise ConfigError(f"Unsupported key: {key!r}")
+        existing = self._draft_bindings.get(gesture_name)
+        mode = existing.mode if existing else "hold"
+        self._draft_bindings[gesture_name] = Binding(norm, mode)
+        self._bindings_dirty = True
+        self._update_duplicate_warning()
+        self._render_bindings_editor()
+
+    def set_binding_mode(self, gesture_name: str, mode: str) -> None:
+        """Update hold/tap mode for a bound gesture in the draft profile."""
+        existing = self._draft_bindings.get(gesture_name)
+        if existing is None:
+            return
+        self._draft_bindings[gesture_name] = Binding(existing.key, mode)
+        self._bindings_dirty = True
+
+    def clear_binding(self, gesture_name: str) -> None:
+        """Remove a gesture binding from the draft profile."""
+        if gesture_name in self._draft_bindings:
+            del self._draft_bindings[gesture_name]
+            self._bindings_dirty = True
+            self._update_duplicate_warning()
+            self._render_bindings_editor()
+
+    def save_profile(self) -> bool:
+        """Validate and save edited bindings back to the active profile JSON."""
+        if self.selected_profile is None or self.selected_profile_path is None:
+            return False
+        updated = Profile(
+            name=self.selected_profile.name,
+            bindings=dict(self._draft_bindings),
+            description=self.selected_profile.description,
+        )
+        try:
+            updated.save(self.selected_profile_path)
+        except ConfigError as exc:
+            self.profile_error_label.configure(text=str(exc), text_color="#ff6b6b")
+            return False
+        self.selected_profile = updated
+        self._bindings_dirty = False
+        self.profile_error_label.configure(
+            text=f"Saved profile to {self.selected_profile_path.name}",
+            text_color="#4ecdc4",
+        )
+        return True
+
+    def revert_profile(self) -> None:
+        """Discard unsaved edits and reload the active profile from disk."""
+        if self.selected_profile_path is None:
+            return
+        self.on_profile_selected(self.selected_profile_path.stem)
+
+    def _open_key_capture(self, gesture_name: str) -> None:
+        dialog = ctk.CTkToplevel(self.root)
+        dialog.title(f"Bind {gesture_name}")
+        dialog.geometry("320x140")
+        dialog.grab_set()
+        ctk.CTkLabel(dialog, text=f"Press any key for {gesture_name}...").pack(pady=(24, 8))
+        err_lbl = ctk.CTkLabel(dialog, text="", text_color="#ff6b6b")
+        err_lbl.pack(pady=(0, 8))
+
+        def _on_key(event: Any) -> None:
+            mapped = keysym_to_pyautogui(getattr(event, "keysym", ""))
+            if mapped is None:
+                err_lbl.configure(text=f"Unsupported key: {getattr(event, 'keysym', '')}")
+                return
+            self.set_binding_key(gesture_name, mapped)
+            dialog.destroy()
+
+        dialog.bind("<KeyPress>", _on_key)
+        dialog.protocol("WM_DELETE_WINDOW", dialog.destroy)
 
     def save_settings(self) -> bool:
         """Validate widget values and persist Settings to config/default.json."""

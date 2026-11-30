@@ -165,6 +165,38 @@ class Profile:
             bindings[gesture] = Binding(norm_key, mode)
         return cls(data["name"], bindings, description)
 
+    def validate(self) -> Profile:
+        """Validate profile name and all gesture bindings."""
+        if not isinstance(self.name, str) or not self.name.strip():
+            raise ConfigError("Profile 'name' must be a non-empty string")
+        valid_gestures = {g.name for g in Gesture} - {"NONE"}
+        for gesture, binding in self.bindings.items():
+            if gesture not in valid_gestures:
+                raise ConfigError(f"Unknown gesture '{gesture}' in profile")
+            if binding.mode not in VALID_MODES:
+                raise ConfigError(f"Invalid mode '{binding.mode}' for {gesture}")
+            if not binding.key or binding.key.lower() not in VALID_KEYS:
+                raise ConfigError(f"Unknown key '{binding.key}' for {gesture}")
+        return self
+
+    def save(self, path: Path) -> Path:
+        """Validate and write profile as indented UTF-8 JSON."""
+        self.validate()
+        payload = {
+            "name": self.name,
+            "description": self.description,
+            "bindings": {
+                g: {"key": b.key.lower(), "mode": b.mode} for g, b in self.bindings.items()
+            },
+        }
+        target = Path(path)
+        try:
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
+        except OSError as exc:
+            raise ConfigError(f"Cannot write profile to {target}: {exc}") from exc
+        return target
+
 
 def resolve_profile_path(name_or_path: str) -> Path:
     p = Path(name_or_path)

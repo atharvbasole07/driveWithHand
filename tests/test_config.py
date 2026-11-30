@@ -4,7 +4,14 @@ import sys
 import pytest
 
 import gesturedrive.config as config_mod
-from gesturedrive.config import ConfigError, Profile, Settings, list_profiles, resolve_profile_path
+from gesturedrive.config import (
+    Binding,
+    ConfigError,
+    Profile,
+    Settings,
+    list_profiles,
+    resolve_profile_path,
+)
 
 
 def test_default_settings_load():
@@ -124,5 +131,17 @@ def test_settings_save_roundtrip_and_validation(tmp_path):
     assert loaded == s
 
     bad = Settings(detection_confidence=2.0)
+    with pytest.raises(ConfigError):
+        bad.save(target)
+
+
+def test_profile_save_roundtrip_and_validation(tmp_path):
+    target = tmp_path / "custom.json"
+    p = Profile("Custom", {"PEACE": Binding("space", "tap")}, "desc")
+    p.save(target)
+    reloaded = Profile.load(target)
+    assert reloaded == p
+
+    bad = Profile("Bad", {"PEACE": Binding("bogus_key", "tap")})
     with pytest.raises(ConfigError):
         bad.save(target)

@@ -4,8 +4,11 @@ from __future__ import annotations
 import argparse
 import logging
 import sys
+import threading
 import time
+from collections.abc import Callable
 from pathlib import Path
+from typing import Any
 
 import cv2
 from cvzone.HandTrackingModule import HandDetector
@@ -13,7 +16,7 @@ from cvzone.HandTrackingModule import HandDetector
 from . import __version__
 from .camera import ThreadedCamera
 from .config import ConfigError, Profile, Settings, list_profiles, resolve_profile_path
-from .controller import DryRunBackend, KeyController, PyAutoGUIBackend
+from .controller import DryRunBackend, KeyBackend, KeyController, PyAutoGUIBackend
 from .gestures import Gesture, Stabilizer, classify
 
 log = logging.getLogger("gesturedrive")
@@ -36,38 +39,74 @@ def draw_hud(frame, profile, gesture, fps, latency_ms, paused, dry_run) -> None:
     color = (0, 165, 255) if paused else (0, 255, 0)
     status = "PAUSED" if paused else gesture.name
     cv2.putText(frame, f"{profile.name}: {status}", (10, 30), cv2.FONT_HERSHEY_SIMPLEX, 0.8, color, 2)
-    cv2.putText(frame, f"FPS {fps:4.1f} | {latency_ms:4.1f} ms", (10, 58),
-                cv2.FONT_HERSHEY_SIMPLEX, 0.6, (255, 200, 0), 2)
+    cv2.putText(
+        frame,
+        f"FPS {fps:4.1f} | {latency_ms:4.1f} ms",
+        (10, 58),
+        cv2.FONT_HERSHEY_SIMPLEX,
+        0.6,
+        (255, 200, 0),
+        2,
+    )
     if dry_run:
         cv2.putText(frame, "DRY RUN", (10, 84), cv2.FONT_HERSHEY_SIMPLEX, 0.6, (0, 0, 255), 2)
-    cv2.putText(frame, "q quit | p pause", (10, frame.shape[0] - 12),
-                cv2.FONT_HERSHEY_SIMPLEX, 0.5, (200, 200, 200), 1)
+    cv2.putText(
+        frame,
+        "q quit | p pause",
+        (10, frame.shape[0] - 12),
+        cv2.FONT_HERSHEY_SIMPLEX,
+        0.5,
+        (200, 200, 200),
+        1,
+    )
 
 
-def run(args: argparse.Namespace) -> int:
-    settings = Settings.load(args.config)
-    if args.camera is not None:
-        settings.camera_index = args.camera
-    if args.no_preview:
-        settings.show_preview = False
-    profile = Profile.load(resolve_profile_path(args.profile))
+def _emit_status(on_status: Callable[[dict[str, Any]], None] | None, payload: dict[str, Any]) -> None:
+    if on_status is None:
+        return
+    try:
+        on_status(payload)
+    except Exception:
+        log.exception("Status callback failed")
 
-    backend = DryRunBackend() if args.dry_run else PyAutoGUIBackend()
+
+def run_session(
+    settings: Settings,
+    profile: Profile,
+    backend: KeyBackend,
+    *,
+    stop_event: threading.Event | None = None,
+    pause_event: threading.Event | None = None,
+    on_status: Callable[[dict[str, Any]], None] | None = None,
+    dry_run: bool = False,
+    camera_factory: Callable[..., Any] | None = None,
+    detector_factory: Callable[..., Any] | None = None,
+) -> int:
+    """Run the real-time gesture recognition session until stopped or camera failure."""
+    cam_cls = camera_factory or ThreadedCamera
+    det_cls = detector_factory or HandDetector
+
     controller = KeyController(profile, backend, settings.tap_cooldown_ms)
     stabilizer = Stabilizer(settings.stable_frames, settings.no_hand_release_frames)
-    detector = HandDetector(maxHands=settings.max_hands, detectionCon=settings.detection_confidence)
+    detector = det_cls(maxHands=settings.max_hands, detectionCon=settings.detection_confidence)
 
-    cam = ThreadedCamera(settings.camera_index, settings.frame_width, settings.frame_height)
+    cam = cam_cls(settings.camera_index, settings.frame_width, settings.frame_height)
     if not cam.opened:
         log.error("Cannot open camera %d. Try --camera 1 or close other apps using it.", settings.camera_index)
         return 1
     cam.start()
     log.info("Profile '%s' loaded. Click your game window to focus it.", profile.name)
 
-    paused, frame_i, fps, last_hands, prev = False, 0, 0.0, [], time.perf_counter()
+    local_paused = False
+    frame_i = 0
+    fps = 0.0
+    last_hands: list[Any] = []
+    stable = Gesture.NONE
+    prev = time.perf_counter()
     last_logged = Gesture.NONE
+
     try:
-        while True:
+        while stop_event is None or not stop_event.is_set():
             frame = cam.read(timeout=1.0)
             if frame is None:
                 if not cam.alive:
@@ -77,38 +116,63 @@ def run(args: argparse.Namespace) -> int:
             t0 = time.perf_counter()
             if settings.mirror:
                 frame = cv2.flip(frame, 1)
-            frame_i += 1
-            if frame_i % settings.process_every == 0:
-                last_hands, frame = detector.findHands(
-                    frame, draw=settings.show_preview, flipType=settings.flip_handedness)
 
-            raw = Gesture.NONE
-            if last_hands and not paused:
-                raw = classify(detector.fingersUp(last_hands[0]))
-            stable = stabilizer.update(raw)
+            paused = local_paused or (pause_event is not None and pause_event.is_set())
+            frame_i += 1
+            processed = frame_i % settings.process_every == 0
 
             if paused:
                 controller.release_all()
-            else:
+                stabilizer.reset()
+                stable = Gesture.NONE
+            elif processed:
+                last_hands, frame = detector.findHands(
+                    frame, draw=settings.show_preview, flipType=settings.flip_handedness
+                )
+                raw = classify(detector.fingersUp(last_hands[0])) if last_hands else Gesture.NONE
+                stable = stabilizer.update(raw)
                 controller.apply(stable)
+
             if stable != last_logged:
                 log.info("gesture -> %s", stable.name)
                 last_logged = stable
 
             now = time.perf_counter()
             fps = 0.9 * fps + 0.1 * (1.0 / max(now - prev, 1e-6))
+            latency_ms = (now - t0) * 1000
             prev = now
 
+            _emit_status(
+                on_status,
+                {
+                    "paused": paused,
+                    "gesture": stable.name,
+                    "fps": fps,
+                    "latency_ms": latency_ms,
+                },
+            )
+
             if settings.show_preview:
-                draw_hud(frame, profile, stable, fps, (now - t0) * 1000, paused, args.dry_run)
+                draw_hud(frame, profile, stable, fps, latency_ms, paused, dry_run)
                 cv2.imshow("GestureDrive", frame)
                 key = cv2.waitKey(1) & 0xFF
                 if key == ord("q"):
                     break
                 if key == ord("p"):
-                    paused = not paused
+                    if pause_event is not None:
+                        if pause_event.is_set():
+                            pause_event.clear()
+                        else:
+                            pause_event.set()
+                        local_paused = False
+                    else:
+                        local_paused = not local_paused
                     stabilizer.reset()
-                    log.info("paused" if paused else "resumed")
+                    log.info(
+                        "paused"
+                        if (local_paused or (pause_event is not None and pause_event.is_set()))
+                        else "resumed"
+                    )
     except KeyboardInterrupt:
         pass
     finally:
@@ -118,10 +182,24 @@ def run(args: argparse.Namespace) -> int:
     return 0
 
 
+def run(args: argparse.Namespace) -> int:
+    settings = Settings.load(args.config)
+    if args.camera is not None:
+        settings.camera_index = args.camera
+    if args.no_preview:
+        settings.show_preview = False
+    profile = Profile.load(resolve_profile_path(args.profile))
+    backend: KeyBackend = DryRunBackend() if args.dry_run else PyAutoGUIBackend()
+    return run_session(settings, profile, backend, dry_run=args.dry_run)
+
+
 def main(argv=None) -> int:
     args = parse_args(argv)
-    logging.basicConfig(level=logging.DEBUG if args.verbose else logging.INFO,
-                        format="%(asctime)s %(levelname)s %(message)s", datefmt="%H:%M:%S")
+    logging.basicConfig(
+        level=logging.DEBUG if args.verbose else logging.INFO,
+        format="%(asctime)s %(levelname)s %(message)s",
+        datefmt="%H:%M:%S",
+    )
     if args.list_profiles:
         print("\n".join(list_profiles()))
         return 0

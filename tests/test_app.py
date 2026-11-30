@@ -1,13 +1,15 @@
 """Hardware-free unit tests for gesturedrive.app CLI, HUD, and loop."""
 from __future__ import annotations
 
+import threading
+
 import numpy as np
 import pytest
 
 from gesturedrive import __version__, app
-from gesturedrive.config import Binding, Profile
+from gesturedrive.config import Binding, Profile, Settings
 from gesturedrive.gestures import Gesture
-from tests.conftest import FakeHandDetector
+from tests.conftest import FakeBackend, FakeHandDetector
 
 
 def test_parse_args_defaults() -> None:
@@ -123,3 +125,106 @@ def test_run_loop_pause_and_quit_releases_held_keys(monkeypatch) -> None:
     rc = app.main(["-p", "hill_climb_racing", "--dry-run"])
     assert rc == 0
     assert events == [("down", "right"), ("up", "right")]
+
+
+def test_run_session_stop_pause_and_status_callback(monkeypatch) -> None:
+    blank = np.zeros((64, 64, 3), dtype=np.uint8)
+    stop_event = threading.Event()
+    pause_event = threading.Event()
+    statuses: list[dict] = []
+
+    class MockCamera:
+        def __init__(self, index: int, width: int, height: int) -> None:
+            self.opened = True
+            self.alive = True
+            self.stopped = False
+            self.calls = 0
+
+        def start(self):
+            return self
+
+        def read(self, timeout: float = 1.0):
+            self.calls += 1
+            if self.calls == 3:
+                # Next iteration pauses and triggers callback error resilience check
+                pause_event.set()
+            if self.calls >= 4:
+                stop_event.set()
+            return blank.copy()
+
+        def stop(self) -> None:
+            self.stopped = True
+
+    detector = FakeHandDetector(
+        responses=[
+            ([{"id": 0}], [1, 1, 1, 1, 1]),
+            ([{"id": 0}], [1, 1, 1, 1, 1]),
+            ([{"id": 0}], [1, 1, 1, 1, 1]),
+        ]
+    )
+    backend = FakeBackend()
+    settings = Settings(stable_frames=2, show_preview=False, process_every=1)
+    profile = Profile("t", {"OPEN_PALM": Binding("right", "hold")})
+
+    def on_status(payload: dict) -> None:
+        statuses.append(payload)
+        if len(statuses) == 1:
+            raise RuntimeError("boom in callback")
+
+    monkeypatch.setattr(app.cv2, "destroyAllWindows", lambda: None)
+    rc = app.run_session(
+        settings,
+        profile,
+        backend,
+        stop_event=stop_event,
+        pause_event=pause_event,
+        on_status=on_status,
+        camera_factory=MockCamera,
+        detector_factory=lambda **kw: detector,
+    )
+    assert rc == 0
+    assert backend.events == [("down", "right"), ("up", "right")]
+    assert len(statuses) >= 3
+    assert statuses[-1]["paused"] is True
+
+
+def test_run_session_process_every_advances_stabilizer_only_on_processed_frames(monkeypatch) -> None:
+    blank = np.zeros((64, 64, 3), dtype=np.uint8)
+    stop_event = threading.Event()
+
+    class MockCamera:
+        def __init__(self, index: int, width: int, height: int) -> None:
+            self.opened = True
+            self.alive = True
+            self.calls = 0
+
+        def start(self):
+            return self
+
+        def read(self, timeout: float = 1.0):
+            self.calls += 1
+            if self.calls >= 3:
+                stop_event.set()
+            return blank.copy()
+
+        def stop(self) -> None:
+            pass
+
+    # Only frame 2 is processed when process_every=2 (frames 1 and 3 skipped),
+    # so stable_frames=2 must NOT fire after just 3 camera frames.
+    detector = FakeHandDetector(responses=[([{"id": 0}], [1, 1, 1, 1, 1])])
+    backend = FakeBackend()
+    settings = Settings(stable_frames=2, process_every=2, show_preview=False)
+    profile = Profile("t", {"OPEN_PALM": Binding("right", "hold")})
+
+    monkeypatch.setattr(app.cv2, "destroyAllWindows", lambda: None)
+    rc = app.run_session(
+        settings,
+        profile,
+        backend,
+        stop_event=stop_event,
+        camera_factory=MockCamera,
+        detector_factory=lambda **kw: detector,
+    )
+    assert rc == 0
+    assert backend.events == []

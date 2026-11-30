@@ -12,6 +12,7 @@ from pathlib import Path
 from typing import Any
 
 from . import __version__
+from .calibration import CalibrationProfile, CalibrationSession, default_calibration_path
 from .config import (
     VALID_KEYS,
     Binding,
@@ -232,6 +233,20 @@ class GestureDriveGUI:
             command=self.stop_engine,
         )
         self.stop_btn.pack(padx=16, pady=(0, 12), fill="x")
+
+        self.calibrate_btn = ctk.CTkButton(
+            self.sidebar,
+            text="Calibrate...",
+            command=self.open_calibration_wizard,
+        )
+        self.calibrate_btn.pack(padx=16, pady=(4, 6), fill="x")
+
+        self.reset_cal_btn = ctk.CTkButton(
+            self.sidebar,
+            text="Reset Calibration",
+            command=self.reset_calibration,
+        )
+        self.reset_cal_btn.pack(padx=16, pady=(0, 12), fill="x")
 
         self.content = ctk.CTkFrame(self.root, corner_radius=8)
         self.content.grid(row=0, column=1, padx=12, pady=12, sticky="nsew")
@@ -665,6 +680,14 @@ class GestureDriveGUI:
         self.pause_btn.configure(state="normal")
         self.status_label.configure(text="Running...")
 
+        cal_profile: CalibrationProfile | None = None
+        cal_path = default_calibration_path()
+        if cal_path.exists():
+            try:
+                cal_profile = CalibrationProfile.load(cal_path)
+            except ConfigError as exc:
+                log.warning("Ignoring invalid calibration file %s: %s", cal_path, exc)
+
         def _worker() -> None:
             rc = 0
             err: str | None = None
@@ -677,6 +700,7 @@ class GestureDriveGUI:
                     pause_event=self._pause_event,
                     on_status=self._status_queue.put,
                     dry_run=dry_run,
+                    calibration_profile=cal_profile,
                 )
             except Exception as exc:  # pragma: no cover - surfaced in GUI-007
                 log.exception("Engine thread failed")
@@ -802,6 +826,79 @@ class GestureDriveGUI:
         """Ensure background engine stops and keys are released on window close."""
         self.stop_engine()
         self.root.destroy()
+
+    def open_calibration_wizard(self, samples_per_gesture: int = 30) -> Any:
+        """Open the step-by-step gesture calibration wizard dialog."""
+        session = CalibrationSession(samples_per_gesture=samples_per_gesture)
+        dialog = ctk.CTkToplevel(self.root)
+        dialog.title("Gesture Calibration Wizard")
+        dialog.geometry("420x240")
+        dialog.grab_set()
+
+        prompt_lbl = ctk.CTkLabel(
+            dialog,
+            text=f"Show gesture: {session.current_gesture.name if session.current_gesture else 'DONE'}",
+            font=ctk.CTkFont(size=16, weight="bold"),
+        )
+        prompt_lbl.pack(pady=(20, 8))
+
+        progress = ctk.CTkProgressBar(dialog, width=340)
+        progress.set(0.0)
+        progress.pack(pady=8)
+
+        info_lbl = ctk.CTkLabel(dialog, text=f"0 / {samples_per_gesture} samples")
+        info_lbl.pack(pady=4)
+
+        btns = ctk.CTkFrame(dialog, fg_color="transparent")
+        btns.pack(pady=14)
+        save_btn = ctk.CTkButton(btns, text="Save", state="disabled", command=lambda: None)
+        save_btn.pack(side="left", padx=6)
+        ctk.CTkButton(btns, text="Cancel", command=dialog.destroy).pack(side="left", padx=6)
+
+        def _feed_sample(lm_list: Any) -> bool:
+            accepted = session.add_sample(lm_list)
+            progress.set(session.overall_progress)
+            if session.is_complete:
+                prompt_lbl.configure(text="Calibration Complete!")
+                info_lbl.configure(text="Click Save to store personalized thresholds.")
+                save_btn.configure(state="normal")
+            elif session.current_gesture is not None:
+                prompt_lbl.configure(text=f"Show gesture: {session.current_gesture.name}")
+                info_lbl.configure(text=f"{session.current_count} / {samples_per_gesture} samples")
+            return accepted
+
+        def _save_and_close() -> None:
+            try:
+                cal = session.build_profile()
+                target = cal.save()
+                self.status_label.configure(text=f"Calibration saved ({target.name})")
+            except (ConfigError, ValueError) as exc:
+                self._show_error("Calibration Error", str(exc))
+            finally:
+                dialog.destroy()
+
+        save_btn.configure(command=_save_and_close)
+        dialog._feed_sample = _feed_sample
+        dialog._save_and_close = _save_and_close
+        dialog._session = session
+        dialog.protocol("WM_DELETE_WINDOW", dialog.destroy)
+        return dialog
+
+    def reset_calibration(self) -> bool:
+        """Delete saved calibration file after user confirmation."""
+        target = default_calibration_path()
+        if not target.exists():
+            self.status_label.configure(text="No saved calibration to reset")
+            return False
+        if not self._confirm("Reset Calibration", "Delete personalized gesture calibration data?"):
+            return False
+        try:
+            target.unlink()
+            self.status_label.configure(text="Calibration reset to defaults")
+            return True
+        except OSError as exc:
+            self._show_error("Calibration Error", str(exc))
+            return False
 
     def toggle_appearance(self) -> str:
         """Toggle between dark and light appearance modes."""

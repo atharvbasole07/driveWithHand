@@ -3,7 +3,7 @@
 ## Summary
 - **Current Phase:** Phase 4 (Two-Hand Gesture Support) — `IN_PROGRESS`
 - **Next Phase:** Phase 5 (Gesture Calibration)
-- **Progress:** `20 / 36` tasks completed (`55.6%`)
+- **Progress:** `21 / 36` tasks completed (`58.3%`)
 - **Last Updated:** 2026-11-30
 
 ---
@@ -45,7 +45,7 @@
 | `TRAY-003` | 3 | Add mocked tray & global hotkey tests | `DONE` | feat/tray-003-tray-tests | 2026-11-30 |
 | `GESTURE-001` | 4 | Add `HandRole` & dual-hand classification/stabilizers | `DONE` | feat/gesture-001-hand-role | 2026-11-30 |
 | `GESTURE-002` | 4 | Extend `Profile` / `Binding` schema for `hand` field | `DONE` | feat/gesture-002-profile-schema | 2026-11-30 |
-| `GESTURE-003` | 4 | Extend `KeyController` for per-hand held-key routing | `NOT_STARTED` | - | - |
+| `GESTURE-003` | 4 | Extend `KeyController` for per-hand held-key routing | `DONE` | feat/gesture-003-controller-routing | 2026-11-30 |
 | `GESTURE-004` | 4 | Integrate two-hand processing & HUD in `app.py` | `NOT_STARTED` | - | - |
 | `GESTURE-005` | 4 | Add two-hand unit & regression test suite | `NOT_STARTED` | - | - |
 | `CAL-001` | 5 | Implement landmark feature extraction & calibration capture | `NOT_STARTED` | - | - |
@@ -87,3 +87,4 @@
 | 2026-11-30 | `TRAY-003` | Created `tests/test_tray.py` with mocked `pystray`/`pynput` achieving 86% coverage on `tray.py` (`80 passed` total, `ruff` clean). |
 | 2026-11-30 | `GESTURE-001` | Added `HandRole`, `HandState`, `resolve_hand_role()`, `classify_hands()`, and `MultiHandStabilizer` in `gestures.py` (`83 passed`). |
 | 2026-11-30 | `GESTURE-002` | Extended `Binding`/`Profile` for optional `hand` filter (`left`/`right`/`any`) and shipped `profiles/racing_two_hand.json` (`86 passed`). |
+| 2026-11-30 | `GESTURE-003` | Extended `KeyController` with per-hand state, `release_hand()`, shared-key refcounting, and per-hand tap cooldowns (`88 passed`). |

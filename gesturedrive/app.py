@@ -30,6 +30,7 @@ def parse_args(argv=None) -> argparse.Namespace:
     p.add_argument("--dry-run", action="store_true", help="log keys instead of sending them")
     p.add_argument("--no-preview", action="store_true", help="hide the camera window")
     p.add_argument("--list-profiles", action="store_true")
+    p.add_argument("--gui", action="store_true", help="launch the desktop settings GUI")
     p.add_argument("-v", "--verbose", action="store_true")
     p.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
     return p.parse_args(argv)
@@ -203,6 +204,10 @@ def main(argv=None) -> int:
     if args.list_profiles:
         print("\n".join(list_profiles()))
         return 0
+    if args.gui:
+        from .gui import launch_gui
+
+        return launch_gui()
     try:
         return run(args)
     except ConfigError as exc:

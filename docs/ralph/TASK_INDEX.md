@@ -1,6 +1,6 @@
 # GestureDrive — Ralph Task Index
 
-**Total Tasks:** 36 (`7 DONE`, `29 NOT_STARTED`)  
+**Total Tasks:** 36 (`8 DONE`, `28 NOT_STARTED`)  
 **Phases:** 9 (Phase 0 through Phase 8)
 
 ## Status Legend
@@ -29,7 +29,7 @@
 ## Phase 2: Settings GUI (`FR-14`)
 | Task ID | Title | Priority | Status | Dependencies | Spec |
 |---|---|---|---|---|---|
-| `GUI-001` | Create GUI application entry point (`--gui`) | P2 | `NOT_STARTED` | `AUDIT-000` | [GUI-001.md](TASKS/GUI-001.md) |
+| `GUI-001` | Create GUI application entry point (`--gui`) | P2 | `DONE` | `AUDIT-000` | [GUI-001.md](TASKS/GUI-001.md) |
 | `GUI-002` | Implement profile dropdown & bindings viewer | P2 | `NOT_STARTED` | `GUI-001` | [GUI-002.md](TASKS/GUI-002.md) |
 | `GUI-003` | Implement configuration loading, save & reset in GUI | P2 | `NOT_STARTED` | `GUI-001`, `CORE-002` | [GUI-003.md](TASKS/GUI-003.md) |
 | `GUI-004` | Implement settings sliders & toggle switches | P2 | `NOT_STARTED` | `GUI-003` | [GUI-004.md](TASKS/GUI-004.md) |

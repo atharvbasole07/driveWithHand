@@ -20,6 +20,7 @@ def test_parse_args_defaults() -> None:
     assert args.dry_run is False
     assert args.no_preview is False
     assert args.list_profiles is False
+    assert args.gui is False
     assert args.verbose is False
 
 
@@ -228,3 +229,27 @@ def test_run_session_process_every_advances_stabilizer_only_on_processed_frames(
     )
     assert rc == 0
     assert backend.events == []
+
+
+def test_parse_args_and_main_gui_dispatch(monkeypatch) -> None:
+    import gesturedrive.gui as gui_mod
+
+    args = app.parse_args(["--gui"])
+    assert args.gui is True
+
+    called = {"count": 0}
+
+    def fake_launch() -> int:
+        called["count"] += 1
+        return 0
+
+    monkeypatch.setattr(gui_mod, "launch_gui", fake_launch)
+    assert app.main(["--gui"]) == 0
+    assert called["count"] == 1
+
+
+def test_launch_gui_missing_customtkinter_returns_1(monkeypatch) -> None:
+    import gesturedrive.gui as gui_mod
+
+    monkeypatch.setattr(gui_mod, "ctk", None)
+    assert gui_mod.launch_gui() == 1

@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import Any
 
 from . import __version__
-from .config import ConfigError, Profile, list_profiles, resolve_profile_path
+from .config import ConfigError, Profile, Settings, list_profiles, resolve_profile_path
 
 log = logging.getLogger("gesturedrive")
 
@@ -42,8 +42,21 @@ class GestureDriveGUI:
         self.selected_profile: Profile | None = None
         self.selected_profile_path: Path | None = None
         self.available_profiles: list[str] = []
+        self.settings, self._settings_load_error = self._load_initial_settings()
         self._build_layout()
+        if self._settings_load_error:
+            self.settings_status_label.configure(
+                text=f"Config load error (using defaults): {self._settings_load_error}",
+                text_color="#ff6b6b",
+            )
         self.refresh_profiles()
+
+    @staticmethod
+    def _load_initial_settings() -> tuple[Settings, str | None]:
+        try:
+            return Settings.load(), None
+        except ConfigError as exc:
+            return Settings(), str(exc)
 
     def _build_layout(self) -> None:
         self.root.grid_columnconfigure(0, weight=0, minsize=230)
@@ -120,6 +133,34 @@ class GestureDriveGUI:
         self.bindings_frame = ctk.CTkScrollableFrame(self.profile_tab)
         self.bindings_frame.pack(padx=12, pady=(0, 12), fill="both", expand=True)
 
+        self.settings_scroll = ctk.CTkScrollableFrame(self.settings_tab)
+        self.settings_scroll.pack(padx=12, pady=(8, 8), fill="both", expand=True)
+
+        self.settings_status_label = ctk.CTkLabel(
+            self.settings_tab,
+            text="",
+            anchor="w",
+            wraplength=540,
+        )
+        self.settings_status_label.pack(padx=12, pady=(0, 6), fill="x")
+
+        self.settings_actions = ctk.CTkFrame(self.settings_tab, fg_color="transparent")
+        self.settings_actions.pack(padx=12, pady=(0, 10), fill="x")
+
+        self.save_settings_btn = ctk.CTkButton(
+            self.settings_actions,
+            text="Save Settings",
+            command=self.save_settings,
+        )
+        self.save_settings_btn.pack(side="left", padx=(0, 8))
+
+        self.reset_settings_btn = ctk.CTkButton(
+            self.settings_actions,
+            text="Reset Defaults",
+            command=self.reset_settings,
+        )
+        self.reset_settings_btn.pack(side="left")
+
         self.status_bar = ctk.CTkFrame(self.root, height=32, corner_radius=0)
         self.status_bar.grid(row=1, column=0, columnspan=2, sticky="ew")
 
@@ -184,6 +225,24 @@ class GestureDriveGUI:
         for line in lines:
             lbl = ctk.CTkLabel(self.bindings_frame, text=line, anchor="w")
             lbl.pack(padx=8, pady=4, fill="x")
+
+    def save_settings(self) -> bool:
+        """Validate and persist current Settings to config/default.json."""
+        try:
+            target = self.settings.save()
+        except ConfigError as exc:
+            self.settings_status_label.configure(text=str(exc), text_color="#ff6b6b")
+            return False
+        self.settings_status_label.configure(text=f"Saved settings to {target.name}", text_color="#4ecdc4")
+        return True
+
+    def reset_settings(self) -> None:
+        """Restore factory default Settings in memory."""
+        self.settings = Settings()
+        self.settings_status_label.configure(
+            text="Restored defaults (click Save Settings to persist).",
+            text_color="#f7b731",
+        )
 
     def toggle_appearance(self) -> str:
         """Toggle between dark and light appearance modes."""

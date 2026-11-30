@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import json
 import sys
-from dataclasses import dataclass, fields
+from dataclasses import asdict, dataclass, fields
 from pathlib import Path
 
 from .gestures import Gesture
@@ -109,6 +109,17 @@ class Settings:
         if unknown:
             raise ConfigError(f"Unknown setting(s): {', '.join(sorted(unknown))}")
         return cls(**data).validate()
+
+    def save(self, path: Path | None = None) -> Path:
+        """Validate and write settings as indented UTF-8 JSON."""
+        self.validate()
+        target = Path(path) if path else ROOT / "config" / "default.json"
+        try:
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_text(json.dumps(asdict(self), indent=2) + "\n", encoding="utf-8")
+        except OSError as exc:
+            raise ConfigError(f"Cannot write settings to {target}: {exc}") from exc
+        return target
 
 
 @dataclass(frozen=True)

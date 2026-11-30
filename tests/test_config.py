@@ -113,3 +113,16 @@ def test_frozen_meipass_root_resolution(tmp_path, monkeypatch):
     assert Settings.load().stable_frames == 4
     assert list_profiles() == ["frozen_test"]
     assert Profile.load(resolve_profile_path("frozen_test")).name == "Frozen"
+
+
+def test_settings_save_roundtrip_and_validation(tmp_path):
+    target = tmp_path / "nested" / "default.json"
+    s = Settings(camera_index=1, stable_frames=5, mirror=False)
+    saved = s.save(target)
+    assert saved == target
+    loaded = Settings.load(target)
+    assert loaded == s
+
+    bad = Settings(detection_confidence=2.0)
+    with pytest.raises(ConfigError):
+        bad.save(target)

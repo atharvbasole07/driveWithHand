@@ -7,7 +7,7 @@ from collections.abc import Callable
 from typing import Protocol
 
 from .config import Profile
-from .gestures import Gesture
+from .gestures import Gesture, HandRole
 
 log = logging.getLogger(__name__)
 
@@ -56,35 +56,63 @@ class KeyController:
         self.backend = backend
         self.tap_cooldown = tap_cooldown_ms / 1000.0
         self._clock = clock
-        self.active = Gesture.NONE
-        self._held: str | None = None
-        self._last_taps: dict[str, float] = {}
+        self._active: dict[HandRole | None, Gesture] = {}
+        self._held: dict[HandRole | None, str | None] = {}
+        self._key_refcounts: dict[str, int] = {}
+        self._last_taps: dict[tuple[HandRole | None, str], float] = {}
 
-    def apply(self, gesture: Gesture) -> None:
+    @property
+    def active(self) -> Gesture:
+        """Return active gesture for single-hand mode (or NONE)."""
+        return self._active.get(None, Gesture.NONE)
+
+    def active_for(self, hand_role: HandRole | None) -> Gesture:
+        """Return active gesture for the specified hand slot."""
+        return self._active.get(hand_role, Gesture.NONE)
+
+    def apply(self, gesture: Gesture, hand_role: HandRole | None = None) -> None:
         """Call every frame with the stable gesture; acts only on change."""
-        if gesture == self.active:
+        if gesture == self._active.get(hand_role, Gesture.NONE):
             return
-        self._release_held()
-        self.active = gesture
-        binding = self.profile.bindings.get(gesture.name)
+        self._release_held(hand_role)
+        self._active[hand_role] = gesture
+        binding = self.profile.get_binding(gesture.name, hand_role)
         if binding is None:
             return
         if binding.mode == "hold":
-            self.backend.key_down(binding.key)
-            self._held = binding.key
+            count = self._key_refcounts.get(binding.key, 0)
+            if count == 0:
+                self.backend.key_down(binding.key)
+            self._key_refcounts[binding.key] = count + 1
+            self._held[hand_role] = binding.key
         else:  # tap
             now = self._clock()
-            last_tap = self._last_taps.get(gesture.name, -1e9)
+            tap_key = (hand_role, gesture.name)
+            last_tap = self._last_taps.get(tap_key, -1e9)
             if now - last_tap >= self.tap_cooldown:
                 self.backend.key_down(binding.key)
                 self.backend.key_up(binding.key)
-                self._last_taps[gesture.name] = now
+                self._last_taps[tap_key] = now
+
+    def release_hand(self, hand_role: HandRole | None) -> None:
+        """Release any held key for a single hand slot."""
+        self._release_held(hand_role)
+        self._active[hand_role] = Gesture.NONE
 
     def release_all(self) -> None:
-        self._release_held()
-        self.active = Gesture.NONE
+        """Release held keys across all hand slots."""
+        for role in list(self._held.keys()):
+            self._release_held(role)
+        for role in list(self._active.keys()):
+            self._active[role] = Gesture.NONE
 
-    def _release_held(self) -> None:
-        if self._held is not None:
-            self.backend.key_up(self._held)
-            self._held = None
+    def _release_held(self, hand_role: HandRole | None) -> None:
+        key = self._held.get(hand_role)
+        if key is not None:
+            self._held[hand_role] = None
+            remaining = self._key_refcounts.get(key, 1) - 1
+            if remaining <= 0:
+                self._key_refcounts.pop(key, None)
+                self.backend.key_up(key)
+            else:
+                self._key_refcounts[key] = remaining

@@ -58,4 +58,11 @@ GestureDrive/
 ```bash
 pip install -r requirements-dev.txt
 pytest
+ruff check .
+```
+
+## Build Standalone Executable
+```bash
+python scripts/build.py
+# produces dist/GestureDrive.exe and runs CLI smoke tests
 ```

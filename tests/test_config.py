@@ -1,7 +1,10 @@
+import importlib
 import json
+import sys
 
 import pytest
 
+import gesturedrive.config as config_mod
 from gesturedrive.config import ConfigError, Profile, Settings, list_profiles, resolve_profile_path
 
 
@@ -94,3 +97,23 @@ def test_profile_rejects_malformed_binding_spec(tmp_path):
     f.write_text(json.dumps({"name": "x", "bindings": {"FIST": "right"}}))
     with pytest.raises(ConfigError):
         Profile.load(f)
+
+
+def test_frozen_meipass_root_resolution(tmp_path, monkeypatch):
+    bundle = tmp_path / "bundle"
+    (bundle / "config").mkdir(parents=True)
+    (bundle / "profiles").mkdir(parents=True)
+    (bundle / "config" / "default.json").write_text(json.dumps({"stable_frames": 4}))
+    (bundle / "profiles" / "frozen_test.json").write_text(
+        json.dumps({"name": "Frozen", "bindings": {"FIST": {"key": "a", "mode": "tap"}}})
+    )
+    monkeypatch.setattr(sys, "_MEIPASS", str(bundle), raising=False)
+    importlib.reload(config_mod)
+    try:
+        assert config_mod.ROOT == bundle
+        assert config_mod.Settings.load().stable_frames == 4
+        assert config_mod.list_profiles() == ["frozen_test"]
+        assert config_mod.Profile.load(config_mod.resolve_profile_path("frozen_test")).name == "Frozen"
+    finally:
+        monkeypatch.delattr(sys, "_MEIPASS", raising=False)
+        importlib.reload(config_mod)

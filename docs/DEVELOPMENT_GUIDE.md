@@ -82,14 +82,24 @@ All remaining work is tracked in [`docs/ralph/TASK_INDEX.md`](ralph/TASK_INDEX.m
 
 ## 6. Packaging a Windows Executable
 
-Target build command (implemented in `PKG-001` / `PKG-002`):
+Build and verify the standalone single-file executable using the version-controlled spec and build script:
+
 ```bash
-pyinstaller --onefile --name GestureDrive ^
-  --collect-data mediapipe ^
-  --add-data "profiles;profiles" --add-data "config;config" ^
-  run.py
+pip install -r requirements-dev.txt
+python scripts/build.py
+# result: dist/GestureDrive.exe (~143 MB) + automated smoke tests
 ```
-Once `PKG-001` and `PKG-002` are complete, run `pyinstaller GestureDrive.spec` or `python scripts/build.py`. On macOS/Linux use `:` instead of `;` in `--add-data`.
+
+Manual equivalent:
+```bash
+pyinstaller GestureDrive.spec --noconfirm
+```
+
+### Troubleshooting & Distribution Notes
+- **MediaPipe asset errors (`FileNotFoundError`):** `GestureDrive.spec` uses `collect_data_files("mediapipe")` so `.tflite` and `.binarypb` models bundle into `sys._MEIPASS`. Always build from `GestureDrive.spec` rather than a bare `pyinstaller run.py`.
+- **Locked `dist/GestureDrive.exe`:** Close any running `GestureDrive.exe` process before rebuilding.
+- **Antivirus / Windows SmartScreen:** Unsigned `--onefile` PyInstaller binaries can trigger false-positive Defender or SmartScreen warnings. Code-signing the executable resolves this for public releases.
+- **macOS / Linux:** `scripts/build.py` outputs `dist/GestureDrive`; test on the target OS since PyInstaller builds are platform-specific.
 
 ## 7. Release Checklist
 - [ ] All milestone tasks in `docs/ralph/PROGRESS.md` marked `DONE`

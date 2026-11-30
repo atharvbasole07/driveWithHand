@@ -1,9 +1,9 @@
 # GestureDrive — Ralph Loop Progress Tracker
 
 ## Summary
-- **Current Phase:** Phase 0 (Repository Audit & Planning) — `DONE`
-- **Next Phase:** Phase 1 (Core Hardening & Packaging) — **Awaiting Human PRD Approval**
-- **Progress:** `6 / 36` tasks completed (`16.7%`)
+- **Current Phase:** Phase 1 (Core Hardening & Packaging) — `DONE`
+- **Next Phase:** Phase 2 (Settings GUI) — **Awaiting Checkpoints #2 & #3 Approval**
+- **Progress:** `7 / 36` tasks completed (`19.4%`)
 - **Last Updated:** 2026-11-30
 
 ---
@@ -12,8 +12,8 @@
 | # | Milestone | Required Before | Status | Notes |
 |---|---|---|---|---|
 | 1 | Final PRD & Ralph Plan Approval | Phase 1 | `APPROVED` | User approved 2026-11-30 |
-| 2 | Core Architecture Refactor (`CORE-002`, `CORE-003`) | Phase 2/4 integration | `PENDING` | `run_session()` + key validation |
-| 3 | Packaging Completion (`PKG-003`) | M1/M2 exe distribution | `PENDING` | Verify `.exe` on Windows |
+| 2 | Core Architecture Refactor (`CORE-002`, `CORE-003`) | Phase 2/4 integration | `PENDING_REVIEW` | `run_session()` + key validation |
+| 3 | Packaging Completion (`PKG-003`) | M1/M2 exe distribution | `PENDING_REVIEW` | Verify `.exe` on Windows |
 | 4 | Settings GUI Completion (`GUI-008`) | M2 sign-off | `PENDING` | Review UI/UX & thread safety |
 | 5 | Two-Hand Implementation (`GESTURE-005`) | M3 milestone | `PENDING` | Verify dual-hand + zero regression |
 | 6 | Calibration & Custom Gestures (`CAL-003`, `REC-003`) | M3 sign-off | `PENDING` | Review live accuracy & DTW latency |
@@ -31,7 +31,7 @@
 | `CORE-003` | 1 | Extract `run_session()` & fix per-binding tap cooldown | `DONE` | feat/core-003-session-cooldown | 2026-11-30 |
 | `PKG-001` | 1 | Create `GestureDrive.spec` PyInstaller configuration | `DONE` | feat/pkg-001-spec | 2026-11-30 |
 | `PKG-002` | 1 | Create `scripts/build.py` build & smoke-test script | `DONE` | feat/pkg-002-build-script | 2026-11-30 |
-| `PKG-003` | 1 | Verify frozen `.exe` paths & update packaging docs | `NOT_STARTED` | - | - |
+| `PKG-003` | 1 | Verify frozen `.exe` paths & update packaging docs | `DONE` | feat/pkg-003-frozen-docs | 2026-11-30 |
 | `GUI-001` | 2 | Create GUI application entry point (`--gui`) | `NOT_STARTED` | - | - |
 | `GUI-002` | 2 | Implement profile dropdown & bindings viewer | `NOT_STARTED` | - | - |
 | `GUI-003` | 2 | Implement configuration loading, save & reset in GUI | `NOT_STARTED` | - | - |
@@ -73,3 +73,4 @@
 | 2026-11-30 | `CORE-003` | Extracted `run_session()` with `stop_event`/`pause_event`/`on_status`, fixed per-gesture tap cooldown in `controller.py`, synced `process_every` with `Stabilizer`. 52 tests green (91% cov), `ruff` clean. |
 | 2026-11-30 | `PKG-001` | Created `GestureDrive.spec` bundling `mediapipe` assets, `profiles/`, and `config/`, updated `.gitignore`, built & smoke-tested `dist/GestureDrive.exe`. |
 | 2026-11-30 | `PKG-002` | Created `scripts/build.py`; verified full clean rebuild (`143.3 MB`) and `--version`, `--list-profiles`, and invalid-profile smoke tests. |
+| 2026-11-30 | `PKG-003` | Added `_MEIPASS` resource resolution test (`53 passed`), verified MediaPipe init inside `GestureDrive.exe --dry-run`, updated `README.md` & `DEVELOPMENT_GUIDE.md`. |

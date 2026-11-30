@@ -79,6 +79,12 @@ class _FakeWidget:
         self._protocols = getattr(self, "_protocols", {})
         self._protocols[name] = fn
 
+    def title(self, value: str) -> None:
+        self._title = value
+
+    def geometry(self, value: str) -> None:
+        self._geometry = value
+
     def cget(self, key: str):
         if key == "text":
             return self._text
@@ -370,3 +376,89 @@ def test_gui_camera_error_and_worker_exception_dialogs(monkeypatch, tmp_path: Pa
     win._entry_widgets["camera_index"].insert(0, "-5")
     assert win.start_engine() is False
     assert any(title == "Invalid Configuration" for title, _ in errors)
+
+
+def test_gui_startup_corrupt_config_and_helpers(monkeypatch, tmp_path: Path) -> None:
+    (tmp_path / "profiles").mkdir()
+    (tmp_path / "config").mkdir()
+    (tmp_path / "config" / "default.json").write_text("{bad json")
+    monkeypatch.setattr(config_mod, "ROOT", tmp_path)
+    monkeypatch.setattr(gui_mod, "ctk", _FakeCTkModule())
+
+    win = gui_mod.GestureDriveGUI(root=_FakeCTkRoot())
+    assert "Config load error" in win.settings_status_label.cget("text")
+    assert win.toggle_appearance() == "light"
+    assert win.toggle_appearance() == "dark"
+
+    # Helper coverage: format_bindings_summary and _parse_int_text empty
+    empty_prof = config_mod.Profile("Empty", {})
+    assert gui_mod.format_bindings_summary(empty_prof) == ["(no bindings configured)"]
+    non_empty = config_mod.Profile("P", {"FIST": config_mod.Binding("a", "tap")})
+    assert gui_mod.format_bindings_summary(non_empty) == ["FIST -> a (tap)"]
+    with pytest.raises(config_mod.ConfigError):
+        gui_mod._parse_int_text("   ", "camera_index")
+
+
+def test_gui_key_capture_dialog_and_modal_builders(headless_gui) -> None:
+    win, _ = headless_gui
+    win._open_key_capture("PEACE")
+    dialog = win.root._children[-1]
+    key_handler = dialog._bindings["<KeyPress>"]
+    # Invalid key shows error inside dialog without binding
+    key_handler(SimpleNamespace(keysym="NoSuchKey_XYZ"))
+    assert "PEACE" not in win._draft_bindings
+    # Valid key binds PEACE and closes dialog
+    key_handler(SimpleNamespace(keysym="F5"))
+    assert win._draft_bindings["PEACE"].key == "f5"
+
+    # Real modal builders (no handler overrides)
+    win._error_handler = None
+    win._confirm_handler = None
+    win._show_error("Test Title", "Test Message")
+    assert win._confirm("Confirm", "Proceed?") is False
+
+
+def test_gui_slider_callbacks_and_worker_exception(monkeypatch, tmp_path: Path) -> None:
+    (tmp_path / "profiles").mkdir()
+    (tmp_path / "config").mkdir()
+    (tmp_path / "profiles" / "hill_climb_racing.json").write_text(
+        json.dumps({"name": "HCR", "bindings": {"OPEN_PALM": {"key": "right", "mode": "hold"}}})
+    )
+    (tmp_path / "config" / "default.json").write_text(json.dumps({"stable_frames": 3}))
+    monkeypatch.setattr(config_mod, "ROOT", tmp_path)
+    monkeypatch.setattr(gui_mod, "ctk", _FakeCTkModule())
+
+    errors: list[tuple[str, str]] = []
+
+    def crashing_runner(*args, **kwargs):
+        raise RuntimeError("unexpected crash")
+
+    win = gui_mod.GestureDriveGUI(
+        root=_FakeCTkRoot(),
+        session_runner=crashing_runner,
+        error_handler=lambda t, m: errors.append((t, m)),
+    )
+    # Trigger slider live callback
+    slider, val_lbl, _ = win._slider_widgets["detection_confidence"]
+    slider._command(0.85)
+    assert val_lbl.cget("text") == "0.85"
+
+    # Worker exception surfaced via _poll_status
+    win.dry_run_switch.select()
+    assert win.start_engine() is True
+    win._engine_thread.join(timeout=1.0)
+    win._poll_status()
+    assert any(t == "Engine Error" and "unexpected crash" in m for t, m in errors)
+
+    # Start with no profile selected
+    win.selected_profile = None
+    assert win.start_engine() is False
+    assert any(t == "Profile Required" for t, _ in errors)
+
+    # set_binding_key rejects invalid key
+    with pytest.raises(config_mod.ConfigError):
+        win.set_binding_key("FIST", "not_a_key")
+
+    # launch_gui happy path
+    monkeypatch.setattr(gui_mod, "GestureDriveGUI", lambda: _FakeCTkRoot())
+    assert gui_mod.launch_gui() == 0

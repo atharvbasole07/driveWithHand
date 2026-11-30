@@ -1,9 +1,9 @@
 # GestureDrive — Ralph Loop Progress Tracker
 
 ## Summary
-- **Current Phase:** Phase 2 (Settings GUI) — `IN_PROGRESS`
-- **Next Phase:** Phase 3 (System Tray & Global Hotkeys)
-- **Progress:** `14 / 36` tasks completed (`38.9%`)
+- **Current Phase:** Phase 2 (Settings GUI) — `DONE`
+- **Next Phase:** Phase 3 (System Tray & Global Hotkeys) — **Awaiting Checkpoint #4 Approval**
+- **Progress:** `15 / 36` tasks completed (`41.7%`)
 - **Last Updated:** 2026-11-30
 
 ---
@@ -14,7 +14,7 @@
 | 1 | Final PRD & Ralph Plan Approval | Phase 1 | `APPROVED` | User approved 2026-11-30 |
 | 2 | Core Architecture Refactor (`CORE-002`, `CORE-003`) | Phase 2/4 integration | `APPROVED` | Approved 2026-11-30 |
 | 3 | Packaging Completion (`PKG-003`) | M1/M2 exe distribution | `APPROVED` | Approved 2026-11-30 |
-| 4 | Settings GUI Completion (`GUI-008`) | M2 sign-off | `PENDING` | Review UI/UX & thread safety |
+| 4 | Settings GUI Completion (`GUI-008`) | M2 sign-off | `PENDING_REVIEW` | Review UI/UX & thread safety |
 | 5 | Two-Hand Implementation (`GESTURE-005`) | M3 milestone | `PENDING` | Verify dual-hand + zero regression |
 | 6 | Calibration & Custom Gestures (`CAL-003`, `REC-003`) | M3 sign-off | `PENDING` | Review live accuracy & DTW latency |
 | 7 | Final Release (`INT-003`) | `v2.0.0` tag / `main` merge | `PENDING` | Full verification & release |
@@ -39,7 +39,7 @@
 | `GUI-005` | 2 | Implement key remapping UI & capture dialog | `DONE` | feat/gui-005-key-remapping | 2026-11-30 |
 | `GUI-006` | 2 | Implement background start/stop/pause engine controls | `DONE` | feat/gui-006-engine-controls | 2026-11-30 |
 | `GUI-007` | 2 | Add GUI validation, confirmation & error handling | `DONE` | feat/gui-007-validation-errors | 2026-11-30 |
-| `GUI-008` | 2 | Add headless GUI unit & integration tests | `NOT_STARTED` | - | - |
+| `GUI-008` | 2 | Add headless GUI unit & integration tests | `DONE` | feat/gui-008-gui-tests | 2026-11-30 |
 | `TRAY-001` | 3 | Implement system tray icon & menu (`--tray`) | `NOT_STARTED` | - | - |
 | `TRAY-002` | 3 | Implement configurable global hotkey toggle | `NOT_STARTED` | - | - |
 | `TRAY-003` | 3 | Add mocked tray & global hotkey tests | `NOT_STARTED` | - | - |
@@ -81,3 +81,4 @@
 | 2026-11-30 | `GUI-005` | Added `Profile.save()`, interactive bindings table, key capture dialog (`keysym_to_pyautogui`), and duplicate-key warnings (`66 passed`). |
 | 2026-11-30 | `GUI-006` | Added Start/Stop/Pause engine buttons, Dry Run switch, daemon `run_session()` worker, queue status polling, and `WM_DELETE_WINDOW` cleanup (`67 passed`). |
 | 2026-11-30 | `GUI-007` | Added confirmation dialogs, unsaved-profile-switch guard, camera error prompts, and worker-thread exception surfacing (`69 passed`). |
+| 2026-11-30 | `GUI-008` | Expanded `tests/test_gui.py` to 15 headless tests achieving 95% coverage on `gesturedrive/gui.py` (`72 passed` total, `ruff` clean). |

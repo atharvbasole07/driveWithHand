@@ -1,6 +1,6 @@
 # GestureDrive — Ralph Task Index
 
-**Total Tasks:** 36 (`18 DONE`, `18 NOT_STARTED`)  
+**Total Tasks:** 36 (`19 DONE`, `17 NOT_STARTED`)  
 **Phases:** 9 (Phase 0 through Phase 8)
 
 ## Status Legend
@@ -48,7 +48,7 @@
 ## Phase 4: Two-Hand Gesture Support (`FR-16`)
 | Task ID | Title | Priority | Status | Dependencies | Spec |
 |---|---|---|---|---|---|
-| `GESTURE-001` | Add `HandRole` & dual-hand classification/stabilizers | P2 | `NOT_STARTED` | `CORE-003` | [GESTURE-001.md](TASKS/GESTURE-001.md) |
+| `GESTURE-001` | Add `HandRole` & dual-hand classification/stabilizers | P2 | `DONE` | `CORE-003` | [GESTURE-001.md](TASKS/GESTURE-001.md) |
 | `GESTURE-002` | Extend `Profile` / `Binding` schema for `hand` field | P2 | `NOT_STARTED` | `GESTURE-001`, `CORE-002` | [GESTURE-002.md](TASKS/GESTURE-002.md) |
 | `GESTURE-003` | Extend `KeyController` for per-hand held-key routing | P2 | `NOT_STARTED` | `GESTURE-001`, `GESTURE-002`, `CORE-003` | [GESTURE-003.md](TASKS/GESTURE-003.md) |
 | `GESTURE-004` | Integrate two-hand processing & HUD in `app.py` | P2 | `NOT_STARTED` | `GESTURE-003` | [GESTURE-004.md](TASKS/GESTURE-004.md) |

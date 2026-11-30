@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import sys
+import threading
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
@@ -125,6 +126,9 @@ class _FakeCTkRoot(_FakeWidget):
 
     def mainloop(self) -> None:
         pass
+
+    def destroy(self) -> None:
+        self.destroyed = True
 
 
 class _FakeCTkModule(SimpleNamespace):
@@ -270,3 +274,45 @@ def test_gui_duplicate_key_warning(headless_gui) -> None:
     win, _ = headless_gui
     win.set_binding_key("FIST", "right")
     assert "duplicate" in win.profile_error_label.cget("text").lower()
+
+
+def test_gui_engine_start_pause_stop_and_close(monkeypatch, tmp_path: Path) -> None:
+    profiles_dir = tmp_path / "profiles"
+    config_dir = tmp_path / "config"
+    profiles_dir.mkdir()
+    config_dir.mkdir()
+    (profiles_dir / "hill_climb_racing.json").write_text(
+        json.dumps({"name": "HCR", "bindings": {"OPEN_PALM": {"key": "right", "mode": "hold"}}})
+    )
+    (config_dir / "default.json").write_text(json.dumps({"stable_frames": 3}))
+    monkeypatch.setattr(config_mod, "ROOT", tmp_path)
+    monkeypatch.setattr(gui_mod, "ctk", _FakeCTkModule())
+
+    started = threading.Event()
+    stopped_cleanly = threading.Event()
+
+    def fake_runner(settings, profile, backend, *, stop_event, pause_event, on_status, dry_run):
+        started.set()
+        on_status({"paused": False, "gesture": "OPEN_PALM", "fps": 25.0, "latency_ms": 8.0})
+        stop_event.wait(timeout=2.0)
+        stopped_cleanly.set()
+        return 0
+
+    root = _FakeCTkRoot()
+    win = gui_mod.GestureDriveGUI(root=root, session_runner=fake_runner)
+    win.dry_run_switch.select()
+
+    assert win.start_engine() is True
+    assert started.wait(timeout=1.0)
+    # Double start prevented while running
+    assert win.start_engine() is False
+    assert win.toggle_pause() is True
+    assert win.toggle_pause() is False
+
+    win._poll_status()
+    assert "25.0 FPS" in win.status_label.cget("text")
+
+    win.on_close()
+    assert stopped_cleanly.is_set()
+    assert getattr(root, "destroyed", False) is True
+    assert win.start_btn.cget("state") == "normal"

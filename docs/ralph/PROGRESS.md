@@ -3,7 +3,7 @@
 ## Summary
 - **Current Phase:** Phase 0 (Repository Audit & Planning) — `DONE`
 - **Next Phase:** Phase 1 (Core Hardening & Packaging) — **Awaiting Human PRD Approval**
-- **Progress:** `1 / 36` tasks completed (`2.8%`)
+- **Progress:** `2 / 36` tasks completed (`5.6%`)
 - **Last Updated:** 2026-11-30
 
 ---
@@ -11,7 +11,7 @@
 ## Human Review Checkpoints
 | # | Milestone | Required Before | Status | Notes |
 |---|---|---|---|---|
-| 1 | Final PRD & Ralph Plan Approval | Phase 1 | `PENDING` | Planning phase complete |
+| 1 | Final PRD & Ralph Plan Approval | Phase 1 | `APPROVED` | User approved 2026-11-30 |
 | 2 | Core Architecture Refactor (`CORE-002`, `CORE-003`) | Phase 2/4 integration | `PENDING` | `run_session()` + key validation |
 | 3 | Packaging Completion (`PKG-003`) | M1/M2 exe distribution | `PENDING` | Verify `.exe` on Windows |
 | 4 | Settings GUI Completion (`GUI-008`) | M2 sign-off | `PENDING` | Review UI/UX & thread safety |
@@ -26,7 +26,7 @@
 | Task ID | Phase | Title | Status | Branch / Commit | Verified Date |
 |---|---|---|---|---|---|
 | `AUDIT-000` | 0 | Repository audit, PRD finalization & Ralph setup | `DONE` | planning-only | 2026-11-30 |
-| `CORE-001` | 1 | Add unit tests for CLI, HUD, camera & DryRunBackend | `NOT_STARTED` | - | - |
+| `CORE-001` | 1 | Add unit tests for CLI, HUD, camera & DryRunBackend | `DONE` | feat/core-001-core-tests | 2026-11-30 |
 | `CORE-002` | 1 | Harden Settings & Profile schema/key validation | `NOT_STARTED` | - | - |
 | `CORE-003` | 1 | Extract `run_session()` & fix per-binding tap cooldown | `NOT_STARTED` | - | - |
 | `PKG-001` | 1 | Create `GestureDrive.spec` PyInstaller configuration | `NOT_STARTED` | - | - |
@@ -68,3 +68,4 @@
 | Date | Task ID | Summary |
 |---|---|---|
 | 2026-11-30 | `AUDIT-000` | Audited existing codebase (`gesturedrive/`, `tests/`, `config/`, `profiles/`), finalized PRD v2.0, generated 35 Ralph-ready tasks, dependency graph, and execution plan. |
+| 2026-11-30 | `CORE-001` | Added `tests/__init__.py`, `conftest.py`, `test_camera.py`, `test_app.py`, `DryRunBackend` log test; fixed `ThreadedCamera.stop()` guard before `start()`. 39 tests green. |

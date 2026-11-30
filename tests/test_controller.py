@@ -1,5 +1,7 @@
+import logging
+
 from gesturedrive.config import Binding, Profile
-from gesturedrive.controller import KeyController
+from gesturedrive.controller import DryRunBackend, KeyController
 from gesturedrive.gestures import Gesture
 
 
@@ -65,3 +67,13 @@ def test_release_all_frees_held_key():
     c.release_all()
     assert b.events[-1] == ("up", "right")
     assert c.active == Gesture.NONE
+
+
+def test_dry_run_backend_logs_events(caplog):
+    backend = DryRunBackend()
+    with caplog.at_level(logging.INFO):
+        backend.key_down("right")
+        backend.key_up("right")
+    messages = [rec.message for rec in caplog.records]
+    assert any("key down: right" in m for m in messages)
+    assert any("key up:   right" in m for m in messages)

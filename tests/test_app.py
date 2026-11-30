@@ -1,0 +1,125 @@
+"""Hardware-free unit tests for gesturedrive.app CLI, HUD, and loop."""
+from __future__ import annotations
+
+import numpy as np
+import pytest
+
+from gesturedrive import __version__, app
+from gesturedrive.config import Binding, Profile
+from gesturedrive.gestures import Gesture
+from tests.conftest import FakeHandDetector
+
+
+def test_parse_args_defaults() -> None:
+    args = app.parse_args([])
+    assert args.profile == "hill_climb_racing"
+    assert args.config is None
+    assert args.camera is None
+    assert args.dry_run is False
+    assert args.no_preview is False
+    assert args.list_profiles is False
+    assert args.verbose is False
+
+
+def test_parse_args_overrides() -> None:
+    args = app.parse_args(
+        ["-p", "slideshow", "--camera", "2", "--dry-run", "--no-preview", "-v"]
+    )
+    assert args.profile == "slideshow"
+    assert args.camera == 2
+    assert args.dry_run is True
+    assert args.no_preview is True
+    assert args.verbose is True
+
+
+def test_parse_args_version(capsys) -> None:
+    with pytest.raises(SystemExit) as exc:
+        app.parse_args(["--version"])
+    assert exc.value.code == 0
+    assert __version__ in capsys.readouterr().out
+
+
+def test_main_list_profiles(capsys) -> None:
+    rc = app.main(["--list-profiles"])
+    assert rc == 0
+    out = capsys.readouterr().out
+    assert "hill_climb_racing" in out
+    assert "slideshow" in out
+
+
+def test_main_invalid_profile_returns_exit_code_2() -> None:
+    rc = app.main(["-p", "nonexistent_profile_xyz"])
+    assert rc == 2
+
+
+def test_main_camera_not_opened_returns_1(monkeypatch) -> None:
+    class UnopenedCamera:
+        def __init__(self, index: int, width: int, height: int) -> None:
+            self.opened = False
+
+    monkeypatch.setattr(app, "ThreadedCamera", UnopenedCamera)
+    monkeypatch.setattr(app, "HandDetector", lambda **kwargs: FakeHandDetector())
+
+    rc = app.main(["--dry-run", "--no-preview"])
+    assert rc == 1
+
+
+def test_draw_hud_renders_without_error() -> None:
+    frame = np.zeros((480, 640, 3), dtype=np.uint8)
+    profile = Profile("Test", {"OPEN_PALM": Binding("right", "hold")})
+
+    app.draw_hud(frame, profile, Gesture.OPEN_PALM, fps=24.5, latency_ms=12.3, paused=False, dry_run=True)
+    app.draw_hud(frame, profile, Gesture.NONE, fps=0.0, latency_ms=0.0, paused=True, dry_run=False)
+    assert frame.sum() > 0
+
+
+def test_run_loop_pause_and_quit_releases_held_keys(monkeypatch) -> None:
+    blank = np.zeros((64, 64, 3), dtype=np.uint8)
+    frames = [blank.copy() for _ in range(8)]
+
+    class MockCamera:
+        def __init__(self, index: int, width: int, height: int) -> None:
+            self.opened = True
+            self.alive = True
+            self.stopped = False
+
+        def start(self):
+            return self
+
+        def read(self, timeout: float = 1.0):
+            return frames.pop(0) if frames else None
+
+        def stop(self) -> None:
+            self.stopped = True
+
+    # 3 frames of OPEN_PALM (stable_frames=3 -> triggers down), then pause ('p'), then quit ('q').
+    detector = FakeHandDetector(
+        responses=[
+            ([{"id": 0}], [1, 1, 1, 1, 1]),
+            ([{"id": 0}], [1, 1, 1, 1, 1]),
+            ([{"id": 0}], [1, 1, 1, 1, 1]),
+            ([{"id": 0}], [1, 1, 1, 1, 1]),
+            ([{"id": 0}], [1, 1, 1, 1, 1]),
+        ]
+    )
+
+    events: list[tuple[str, str]] = []
+
+    class RecordingDryBackend:
+        def key_down(self, key: str) -> None:
+            events.append(("down", key))
+
+        def key_up(self, key: str) -> None:
+            events.append(("up", key))
+
+    keys = [0, 0, 0, ord("p"), ord("q")]
+    monkeypatch.setattr(app, "ThreadedCamera", MockCamera)
+    monkeypatch.setattr(app, "HandDetector", lambda **kwargs: detector)
+    monkeypatch.setattr(app, "DryRunBackend", RecordingDryBackend)
+    monkeypatch.setattr(app.cv2, "imshow", lambda title, img: None)
+    monkeypatch.setattr(app.cv2, "destroyAllWindows", lambda: None)
+    monkeypatch.setattr(app.cv2, "waitKey", lambda ms: keys.pop(0) if keys else ord("q"))
+
+    rc = app.main(["-p", "hill_climb_racing", "--dry-run"])
+    assert rc == 0
+    assert events == [("down", "right"), ("up", "right")]

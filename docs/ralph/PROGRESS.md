@@ -1,9 +1,9 @@
 # GestureDrive — Ralph Loop Progress Tracker
 
 ## Summary
-- **Current Phase:** Phase 4 (Two-Hand Gesture Support) — `IN_PROGRESS`
-- **Next Phase:** Phase 5 (Gesture Calibration)
-- **Progress:** `22 / 36` tasks completed (`61.1%`)
+- **Current Phase:** Phase 4 (Two-Hand Gesture Support) — `DONE`
+- **Next Phase:** Phase 5 (Gesture Calibration) — **Awaiting Checkpoint #5 Approval**
+- **Progress:** `23 / 36` tasks completed (`63.9%`)
 - **Last Updated:** 2026-11-30
 
 ---
@@ -15,7 +15,7 @@
 | 2 | Core Architecture Refactor (`CORE-002`, `CORE-003`) | Phase 2/4 integration | `APPROVED` | Approved 2026-11-30 |
 | 3 | Packaging Completion (`PKG-003`) | M1/M2 exe distribution | `APPROVED` | Approved 2026-11-30 |
 | 4 | Settings GUI Completion (`GUI-008`) | M2 sign-off | `APPROVED` | Approved 2026-11-30 |
-| 5 | Two-Hand Implementation (`GESTURE-005`) | M3 milestone | `PENDING` | Verify dual-hand + zero regression |
+| 5 | Two-Hand Implementation (`GESTURE-005`) | M3 milestone | `PENDING_REVIEW` | Verify dual-hand + zero regression |
 | 6 | Calibration & Custom Gestures (`CAL-003`, `REC-003`) | M3 sign-off | `PENDING` | Review live accuracy & DTW latency |
 | 7 | Final Release (`INT-003`) | `v2.0.0` tag / `main` merge | `PENDING` | Full verification & release |
 
@@ -47,7 +47,7 @@
 | `GESTURE-002` | 4 | Extend `Profile` / `Binding` schema for `hand` field | `DONE` | feat/gesture-002-profile-schema | 2026-11-30 |
 | `GESTURE-003` | 4 | Extend `KeyController` for per-hand held-key routing | `DONE` | feat/gesture-003-controller-routing | 2026-11-30 |
 | `GESTURE-004` | 4 | Integrate two-hand processing & HUD in `app.py` | `DONE` | feat/gesture-004-app-integration | 2026-11-30 |
-| `GESTURE-005` | 4 | Add two-hand unit & regression test suite | `NOT_STARTED` | - | - |
+| `GESTURE-005` | 4 | Add two-hand unit & regression test suite | `DONE` | feat/gesture-005-two-hand-tests | 2026-11-30 |
 | `CAL-001` | 5 | Implement landmark feature extraction & calibration capture | `NOT_STARTED` | - | - |
 | `CAL-002` | 5 | Implement `CalibratedClassifier` & `--calibration` flag | `NOT_STARTED` | - | - |
 | `CAL-003` | 5 | Integrate calibration wizard in GUI & add tests | `NOT_STARTED` | - | - |
@@ -89,3 +89,4 @@
 | 2026-11-30 | `GESTURE-002` | Extended `Binding`/`Profile` for optional `hand` filter (`left`/`right`/`any`) and shipped `profiles/racing_two_hand.json` (`86 passed`). |
 | 2026-11-30 | `GESTURE-003` | Extended `KeyController` with per-hand state, `release_hand()`, shared-key refcounting, and per-hand tap cooldowns (`88 passed`). |
 | 2026-11-30 | `GESTURE-004` | Integrated dual-hand detection (`maxHands=2`), `MultiHandStabilizer`, per-hand routing, and dual-hand HUD in `app.py` (`89 passed`). |
+| 2026-11-30 | `GESTURE-005` | Created `tests/test_two_hand.py` verifying dual-hand selective release & single-hand `maxHands=1` regression parity (`91 passed` total, `ruff` clean). |

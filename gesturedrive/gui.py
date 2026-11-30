@@ -18,12 +18,43 @@ try:
 except ImportError:  # pragma: no cover
     ctk = None  # type: ignore[assignment]
 
+_SLIDER_SPECS: tuple[tuple[str, str, float, float, int, bool], ...] = (
+    ("detection_confidence", "Detection Confidence", 0.1, 1.0, 18, True),
+    ("stable_frames", "Stable Frames", 1, 10, 9, False),
+    ("no_hand_release_frames", "Hand-Loss Release Frames", 1, 20, 19, False),
+    ("process_every", "Process Every N Frames", 1, 5, 4, False),
+    ("tap_cooldown_ms", "Tap Cooldown (ms)", 0, 1000, 20, False),
+)
+
+_ENTRY_SPECS: tuple[tuple[str, str], ...] = (
+    ("camera_index", "Camera Index"),
+    ("frame_width", "Frame Width"),
+    ("frame_height", "Frame Height"),
+    ("max_hands", "Max Hands"),
+)
+
+_SWITCH_SPECS: tuple[tuple[str, str], ...] = (
+    ("mirror", "Mirror Webcam"),
+    ("flip_handedness", "Flip Handedness"),
+    ("show_preview", "Show Preview Window"),
+)
+
 
 def format_bindings_summary(profile: Profile) -> list[str]:
     """Return human-readable lines summarizing a profile's gesture bindings."""
     if not profile.bindings:
         return ["(no bindings configured)"]
     return [f"{gesture} -> {binding.key} ({binding.mode})" for gesture, binding in profile.bindings.items()]
+
+
+def _parse_int_text(raw: str, field_name: str) -> int:
+    text = raw.strip()
+    if not text:
+        raise ConfigError(f"{field_name} cannot be empty")
+    try:
+        return int(text)
+    except ValueError as exc:
+        raise ConfigError(f"{field_name} must be an integer (got {raw!r})") from exc
 
 
 class GestureDriveGUI:
@@ -43,7 +74,11 @@ class GestureDriveGUI:
         self.selected_profile_path: Path | None = None
         self.available_profiles: list[str] = []
         self.settings, self._settings_load_error = self._load_initial_settings()
+        self._slider_widgets: dict[str, tuple[Any, Any, bool]] = {}
+        self._entry_widgets: dict[str, Any] = {}
+        self._switch_widgets: dict[str, Any] = {}
         self._build_layout()
+        self._sync_widgets_from_settings()
         if self._settings_load_error:
             self.settings_status_label.configure(
                 text=f"Config load error (using defaults): {self._settings_load_error}",
@@ -135,6 +170,7 @@ class GestureDriveGUI:
 
         self.settings_scroll = ctk.CTkScrollableFrame(self.settings_tab)
         self.settings_scroll.pack(padx=12, pady=(8, 8), fill="both", expand=True)
+        self._build_settings_controls()
 
         self.settings_status_label = ctk.CTkLabel(
             self.settings_tab,
@@ -169,6 +205,73 @@ class GestureDriveGUI:
 
         self.status_label = ctk.CTkLabel(self.status_bar, text="Stopped")
         self.status_label.pack(side="right", padx=12, pady=4)
+
+    def _build_settings_controls(self) -> None:
+        for field_name, label_text in _ENTRY_SPECS:
+            row = ctk.CTkFrame(self.settings_scroll, fg_color="transparent")
+            row.pack(fill="x", padx=8, pady=4)
+            ctk.CTkLabel(row, text=label_text, width=190, anchor="w").pack(side="left")
+            entry = ctk.CTkEntry(row, width=120)
+            entry.pack(side="right")
+            self._entry_widgets[field_name] = entry
+
+        for field_name, label_text, lo, hi, steps, is_float in _SLIDER_SPECS:
+            row = ctk.CTkFrame(self.settings_scroll, fg_color="transparent")
+            row.pack(fill="x", padx=8, pady=4)
+            ctk.CTkLabel(row, text=label_text, width=190, anchor="w").pack(side="left")
+            val_lbl = ctk.CTkLabel(row, text="", width=52, anchor="e")
+            val_lbl.pack(side="right")
+
+            def _make_cb(lbl: Any, flt: bool):
+                return lambda v: lbl.configure(text=f"{float(v):.2f}" if flt else str(round(float(v))))
+
+            slider = ctk.CTkSlider(
+                row,
+                from_=lo,
+                to=hi,
+                number_of_steps=steps,
+                command=_make_cb(val_lbl, is_float),
+            )
+            slider.pack(side="right", fill="x", expand=True, padx=(8, 8))
+            self._slider_widgets[field_name] = (slider, val_lbl, is_float)
+
+        for field_name, label_text in _SWITCH_SPECS:
+            row = ctk.CTkFrame(self.settings_scroll, fg_color="transparent")
+            row.pack(fill="x", padx=8, pady=4)
+            switch = ctk.CTkSwitch(row, text=label_text)
+            switch.pack(side="left")
+            self._switch_widgets[field_name] = switch
+
+    def _sync_widgets_from_settings(self) -> None:
+        for field_name, entry in self._entry_widgets.items():
+            entry.delete(0, "end")
+            entry.insert(0, str(getattr(self.settings, field_name)))
+
+        for field_name, (slider, val_lbl, is_float) in self._slider_widgets.items():
+            raw_val = getattr(self.settings, field_name)
+            slider.set(float(raw_val))
+            val_lbl.configure(text=f"{float(raw_val):.2f}" if is_float else str(int(raw_val)))
+
+        for field_name, switch in self._switch_widgets.items():
+            if getattr(self.settings, field_name):
+                switch.select()
+            else:
+                switch.deselect()
+
+    def build_settings_from_widgets(self) -> Settings:
+        """Read all 12 settings controls and return a validated Settings instance."""
+        kwargs: dict[str, Any] = {}
+        for field_name, entry in self._entry_widgets.items():
+            kwargs[field_name] = _parse_int_text(str(entry.get()), field_name)
+
+        for field_name, (slider, _lbl, is_float) in self._slider_widgets.items():
+            val = float(slider.get())
+            kwargs[field_name] = round(val, 2) if is_float else round(val)
+
+        for field_name, switch in self._switch_widgets.items():
+            kwargs[field_name] = bool(switch.get())
+
+        return Settings(**kwargs).validate()
 
     def refresh_profiles(self) -> None:
         """Reload the profile dropdown from disk."""
@@ -227,18 +330,22 @@ class GestureDriveGUI:
             lbl.pack(padx=8, pady=4, fill="x")
 
     def save_settings(self) -> bool:
-        """Validate and persist current Settings to config/default.json."""
+        """Validate widget values and persist Settings to config/default.json."""
         try:
-            target = self.settings.save()
+            validated = self.build_settings_from_widgets()
+            target = validated.save()
         except ConfigError as exc:
             self.settings_status_label.configure(text=str(exc), text_color="#ff6b6b")
             return False
+        self.settings = validated
+        self._sync_widgets_from_settings()
         self.settings_status_label.configure(text=f"Saved settings to {target.name}", text_color="#4ecdc4")
         return True
 
     def reset_settings(self) -> None:
-        """Restore factory default Settings in memory."""
+        """Restore factory default Settings and sync widgets."""
         self.settings = Settings()
+        self._sync_widgets_from_settings()
         self.settings_status_label.configure(
             text="Restored defaults (click Save Settings to persist).",
             text_color="#f7b731",

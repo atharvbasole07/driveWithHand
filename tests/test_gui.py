@@ -55,6 +55,18 @@ class _FakeWidget:
     def get(self) -> Any:
         return self._value
 
+    def delete(self, start: Any, end: Any) -> None:
+        self._value = ""
+
+    def insert(self, index: Any, text: str) -> None:
+        self._value = text
+
+    def select(self) -> None:
+        self._value = 1
+
+    def deselect(self) -> None:
+        self._value = 0
+
     def cget(self, key: str):
         if key == "text":
             return self._text
@@ -187,17 +199,31 @@ def test_gui_loads_saves_and_resets_settings(headless_gui) -> None:
     win, tmp_path = headless_gui
     assert win.settings.stable_frames == 3
 
-    win.settings.stable_frames = 6
+    win._slider_widgets["stable_frames"][0].set(6)
+    win._entry_widgets["camera_index"].delete(0, "end")
+    win._entry_widgets["camera_index"].insert(0, "2")
+    win._switch_widgets["mirror"].deselect()
     assert win.save_settings() is True
+
     persisted = json.loads((tmp_path / "config" / "default.json").read_text(encoding="utf-8"))
     assert persisted["stable_frames"] == 6
+    assert persisted["camera_index"] == 2
+    assert persisted["mirror"] is False
 
     win.reset_settings()
     assert win.settings.stable_frames == 3
+    assert win._entry_widgets["camera_index"].get() == "0"
+    assert win._switch_widgets["mirror"].get() == 1
 
 
 def test_gui_save_invalid_settings_reports_error(headless_gui) -> None:
     win, _ = headless_gui
-    win.settings.detection_confidence = 5.0
+    win._entry_widgets["frame_width"].delete(0, "end")
+    win._entry_widgets["frame_width"].insert(0, "not_an_int")
     assert win.save_settings() is False
-    assert "detection_confidence" in win.settings_status_label.cget("text")
+    assert "frame_width" in win.settings_status_label.cget("text")
+
+    win._entry_widgets["frame_width"].delete(0, "end")
+    win._entry_widgets["frame_width"].insert(0, "-10")
+    assert win.save_settings() is False
+    assert "frame_width" in win.settings_status_label.cget("text")

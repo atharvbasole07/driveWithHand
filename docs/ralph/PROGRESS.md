@@ -3,7 +3,7 @@
 ## Summary
 - **Current Phase:** Phase 2 (Settings GUI) — `IN_PROGRESS`
 - **Next Phase:** Phase 3 (System Tray & Global Hotkeys)
-- **Progress:** `10 / 36` tasks completed (`27.8%`)
+- **Progress:** `11 / 36` tasks completed (`30.6%`)
 - **Last Updated:** 2026-11-30
 
 ---
@@ -35,7 +35,7 @@
 | `GUI-001` | 2 | Create GUI application entry point (`--gui`) | `DONE` | feat/gui-001-entry-point | 2026-11-30 |
 | `GUI-002` | 2 | Implement profile dropdown & bindings viewer | `DONE` | feat/gui-002-profile-dropdown | 2026-11-30 |
 | `GUI-003` | 2 | Implement configuration loading, save & reset in GUI | `DONE` | feat/gui-003-config-persistence | 2026-11-30 |
-| `GUI-004` | 2 | Implement settings sliders & toggle switches | `NOT_STARTED` | - | - |
+| `GUI-004` | 2 | Implement settings sliders & toggle switches | `DONE` | feat/gui-004-settings-sliders | 2026-11-30 |
 | `GUI-005` | 2 | Implement key remapping UI & capture dialog | `NOT_STARTED` | - | - |
 | `GUI-006` | 2 | Implement background start/stop/pause engine controls | `NOT_STARTED` | - | - |
 | `GUI-007` | 2 | Add GUI validation, confirmation & error handling | `NOT_STARTED` | - | - |
@@ -77,3 +77,4 @@
 | 2026-11-30 | `GUI-001` | Added `gesturedrive/gui.py` (`GestureDriveGUI`, `launch_gui`), `--gui` CLI flag in `app.py`, `customtkinter>=5.2` in `requirements.txt`. 55 tests green. |
 | 2026-11-30 | `GUI-002` | Added profile dropdown, Refresh button, bindings summary view, and `tests/test_gui.py` (`59 passed`); refactored `ROOT` helper in `config.py`. |
 | 2026-11-30 | `GUI-003` | Added `Settings.save()` with validation/OSError handling and wired GUI config load, save, and reset defaults (`62 passed`). |
+| 2026-11-30 | `GUI-004` | Built interactive sliders, entries, and switches for all 12 `Settings` fields with live labels and widget roundtrip tests. |

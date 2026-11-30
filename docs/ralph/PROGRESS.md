@@ -3,7 +3,7 @@
 ## Summary
 - **Current Phase:** Phase 7 (Mouse Control) — `IN_PROGRESS`
 - **Next Phase:** Phase 8 (Integration & Final Verification)
-- **Progress:** `30 / 36` tasks completed (`83.3%`)
+- **Progress:** `31 / 36` tasks completed (`86.1%`)
 - **Last Updated:** 2026-11-30
 
 ---
@@ -55,7 +55,7 @@
 | `REC-002` | 6 | Implement DTW/Euclidean matcher & profile integration | `DONE` | feat/rec-002-matching | 2026-11-30 |
 | `REC-003` | 6 | Integrate custom gesture GUI manager & add tests | `DONE` | feat/rec-003-gui-tests | 2026-11-30 |
 | `MOUSE-001` | 7 | Implement `MouseBackend` protocol & dry-run/PyAutoGUI backends | `DONE` | feat/mouse-001-backend | 2026-11-30 |
-| `MOUSE-002` | 7 | Implement index-tip cursor mapping with EMA smoothing | `NOT_STARTED` | - | - |
+| `MOUSE-002` | 7 | Implement index-tip cursor mapping with EMA smoothing | `DONE` | feat/mouse-002-cursor-mapping | 2026-11-30 |
 | `MOUSE-003` | 7 | Implement pinch state machine (click, drag, right-click) | `NOT_STARTED` | - | - |
 | `MOUSE-004` | 7 | Add `mouse_control.json`, app-loop integration & tests | `NOT_STARTED` | - | - |
 | `INT-001` | 8 | Create end-to-end integration test suite & verify coverage | `NOT_STARTED` | - | - |
@@ -97,3 +97,4 @@
 | 2026-11-30 | `REC-002` | Added `dtw_distance()`, `CustomGestureMatcher`, custom-gesture profile validation, and built-in-first classifier fallback in `app.py` (`98 passed`). |
 | 2026-11-30 | `REC-003` | Added Custom Gestures GUI manager (Record/Test/Delete) & `tests/test_recorder.py` achieving 91% coverage (`106 passed` total, `ruff` clean). |
 | 2026-11-30 | `MOUSE-001` | Added `gesturedrive/mouse.py` (`MouseBackend`, `PyAutoGUIMouseBackend`, `DryRunMouseBackend`, `clamp_coords`) with zero OpenCV imports. |
+| 2026-11-30 | `MOUSE-002` | Added `CursorMapper` (active box, sensitivity, dead zone, EMA filter) and cursor tracking in `MouseController`. |

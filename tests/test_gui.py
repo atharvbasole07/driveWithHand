@@ -172,7 +172,13 @@ def headless_gui(monkeypatch, tmp_path: Path):
     monkeypatch.setattr(config_mod, "ROOT", tmp_path)
     monkeypatch.setattr(gui_mod, "ctk", _FakeCTkModule())
 
-    win = gui_mod.GestureDriveGUI(root=_FakeCTkRoot())
+    errors: list[tuple[str, str]] = []
+    win = gui_mod.GestureDriveGUI(
+        root=_FakeCTkRoot(),
+        confirm_handler=lambda _t, _m: True,
+        error_handler=lambda t, m: errors.append((t, m)),
+    )
+    win._test_errors = errors  # type: ignore[attr-defined]
     return win, tmp_path
 
 
@@ -316,3 +322,51 @@ def test_gui_engine_start_pause_stop_and_close(monkeypatch, tmp_path: Path) -> N
     assert stopped_cleanly.is_set()
     assert getattr(root, "destroyed", False) is True
     assert win.start_btn.cget("state") == "normal"
+
+
+def test_gui_unsaved_profile_switch_and_reset_confirmation(headless_gui) -> None:
+    win, _ = headless_gui
+    win.set_binding_key("PEACE", "space")
+    assert win._bindings_dirty is True
+
+    win._confirm_handler = lambda _t, _m: False
+    win.on_profile_selected("slideshow")
+    # Cancelled switch keeps current profile and dirty edits
+    assert win.selected_profile is not None
+    assert win.selected_profile.name == "Hill Climb Racing"
+
+    assert win.reset_settings() is False
+    assert win.save_profile() is False
+
+
+def test_gui_camera_error_and_worker_exception_dialogs(monkeypatch, tmp_path: Path) -> None:
+    profiles_dir = tmp_path / "profiles"
+    config_dir = tmp_path / "config"
+    profiles_dir.mkdir()
+    config_dir.mkdir()
+    (profiles_dir / "hill_climb_racing.json").write_text(
+        json.dumps({"name": "HCR", "bindings": {"OPEN_PALM": {"key": "right", "mode": "hold"}}})
+    )
+    (config_dir / "default.json").write_text(json.dumps({"stable_frames": 3}))
+    monkeypatch.setattr(config_mod, "ROOT", tmp_path)
+    monkeypatch.setattr(gui_mod, "ctk", _FakeCTkModule())
+
+    errors: list[tuple[str, str]] = []
+    win = gui_mod.GestureDriveGUI(
+        root=_FakeCTkRoot(),
+        session_runner=lambda *a, **kw: 1,
+        error_handler=lambda t, m: errors.append((t, m)),
+    )
+    win.dry_run_switch.select()
+    assert win.start_engine() is True
+    if win._engine_thread is not None:
+        win._engine_thread.join(timeout=1.0)
+    win._poll_status()
+    assert any(title == "Camera Unavailable" for title, _ in errors)
+    assert "Camera error" in win.status_label.cget("text")
+
+    # Invalid settings before start triggers error dialog
+    win._entry_widgets["camera_index"].delete(0, "end")
+    win._entry_widgets["camera_index"].insert(0, "-5")
+    assert win.start_engine() is False
+    assert any(title == "Invalid Configuration" for title, _ in errors)

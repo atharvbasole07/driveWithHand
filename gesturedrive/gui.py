@@ -121,6 +121,8 @@ class GestureDriveGUI:
         self,
         root: Any | None = None,
         session_runner: Callable[..., int] | None = None,
+        confirm_handler: Callable[[str, str], bool] | None = None,
+        error_handler: Callable[[str, str], None] | None = None,
     ) -> None:
         if ctk is None:
             raise RuntimeError("customtkinter is not installed. Run: pip install customtkinter")
@@ -132,6 +134,8 @@ class GestureDriveGUI:
         self.root.minsize(640, 440)
         self._appearance = "dark"
         self._session_runner = session_runner
+        self._confirm_handler = confirm_handler
+        self._error_handler = error_handler
         self._stop_event: threading.Event | None = None
         self._pause_event: threading.Event | None = None
         self._engine_thread: threading.Thread | None = None
@@ -418,14 +422,27 @@ class GestureDriveGUI:
         self.profile_combo.set(target)
         self.on_profile_selected(target)
 
-    def on_profile_selected(self, name: str) -> None:
+    def on_profile_selected(self, name: str, force: bool = False) -> None:
         """Load the selected profile and refresh the bindings view."""
         if not name or name == "(none)":
+            return
+        if (
+            not force
+            and self._bindings_dirty
+            and self.selected_profile_path is not None
+            and name != self.selected_profile_path.stem
+            and not self._confirm(
+                "Unsaved Changes",
+                f"Discard unsaved binding edits in '{self.selected_profile_path.stem}'?",
+            )
+        ):
+            self.profile_combo.set(self.selected_profile_path.stem)
             return
         try:
             path = resolve_profile_path(name)
             profile = Profile.load(path)
         except ConfigError as exc:
+            log.error("Failed to load profile '%s': %s", name, exc)
             self.selected_profile = None
             self.selected_profile_path = None
             self._draft_bindings = {}
@@ -526,6 +543,11 @@ class GestureDriveGUI:
         """Validate and save edited bindings back to the active profile JSON."""
         if self.selected_profile is None or self.selected_profile_path is None:
             return False
+        if self.selected_profile_path.exists() and not self._confirm(
+            "Overwrite Profile",
+            f"Save changes to '{self.selected_profile_path.name}'?",
+        ):
+            return False
         updated = Profile(
             name=self.selected_profile.name,
             bindings=dict(self._draft_bindings),
@@ -534,7 +556,9 @@ class GestureDriveGUI:
         try:
             updated.save(self.selected_profile_path)
         except ConfigError as exc:
+            log.error("Failed to save profile: %s", exc)
             self.profile_error_label.configure(text=str(exc), text_color="#ff6b6b")
+            self._show_error("Profile Save Error", str(exc))
             return False
         self.selected_profile = updated
         self._bindings_dirty = False
@@ -548,7 +572,7 @@ class GestureDriveGUI:
         """Discard unsaved edits and reload the active profile from disk."""
         if self.selected_profile_path is None:
             return
-        self.on_profile_selected(self.selected_profile_path.stem)
+        self.on_profile_selected(self.selected_profile_path.stem, force=True)
 
     def _open_key_capture(self, gesture_name: str) -> None:
         dialog = ctk.CTkToplevel(self.root)
@@ -572,32 +596,42 @@ class GestureDriveGUI:
 
     def save_settings(self) -> bool:
         """Validate widget values and persist Settings to config/default.json."""
+        self.save_settings_btn.configure(state="disabled")
         try:
             validated = self.build_settings_from_widgets()
             target = validated.save()
         except ConfigError as exc:
+            log.error("Failed to save settings: %s", exc)
             self.settings_status_label.configure(text=str(exc), text_color="#ff6b6b")
+            self._show_error("Invalid Settings", str(exc))
             return False
+        finally:
+            self.save_settings_btn.configure(state="normal")
         self.settings = validated
         self._sync_widgets_from_settings()
         self.settings_status_label.configure(text=f"Saved settings to {target.name}", text_color="#4ecdc4")
         return True
 
-    def reset_settings(self) -> None:
-        """Restore factory default Settings and sync widgets."""
+    def reset_settings(self) -> bool:
+        """Restore factory default Settings and sync widgets after confirmation."""
+        if not self._confirm("Reset Settings", "Reset all settings to factory defaults?"):
+            return False
         self.settings = Settings()
         self._sync_widgets_from_settings()
         self.settings_status_label.configure(
             text="Restored defaults (click Save Settings to persist).",
             text_color="#f7b731",
         )
+        return True
 
     def start_engine(self) -> bool:
         """Validate configuration and start gesture recognition on a background thread."""
         if self.is_running:
             return False
         if self.selected_profile is None:
-            self.status_label.configure(text="Error: Select a valid profile first")
+            msg = "Select a valid profile before starting."
+            self.status_label.configure(text=f"Error: {msg}")
+            self._show_error("Profile Required", msg)
             return False
         try:
             settings = self.build_settings_from_widgets()
@@ -607,7 +641,9 @@ class GestureDriveGUI:
                 description=self.selected_profile.description,
             ).validate()
         except ConfigError as exc:
+            log.error("Cannot start engine due to invalid config: %s", exc)
             self.status_label.configure(text=f"Config error: {exc}")
+            self._show_error("Invalid Configuration", str(exc))
             return False
 
         from .controller import DryRunBackend, PyAutoGUIBackend
@@ -706,8 +742,14 @@ class GestureDriveGUI:
             err = stopped_msg.get("error")
             if err:
                 self._set_stopped_ui(f"Error: {err}")
+                self._show_error("Engine Error", str(err))
             elif rc != 0:
+                cam_msg = (
+                    f"Cannot open camera {self.settings.camera_index}. "
+                    "Try another Camera Index in Settings or close other apps using the webcam."
+                )
                 self._set_stopped_ui("Camera error (stopped)")
+                self._show_error("Camera Unavailable", cam_msg)
             else:
                 self._set_stopped_ui("Stopped")
             return
@@ -716,6 +758,44 @@ class GestureDriveGUI:
             self.root.after(100, self._poll_status)
         else:
             self._polling = False
+
+    def _show_error(self, title: str, message: str) -> None:
+        if self._error_handler is not None:
+            self._error_handler(title, message)
+            return
+        dialog = ctk.CTkToplevel(self.root)
+        dialog.title(title)
+        dialog.geometry("380x160")
+        dialog.grab_set()
+        ctk.CTkLabel(dialog, text=message, wraplength=340, justify="left").pack(
+            padx=16, pady=(20, 12), fill="both", expand=True
+        )
+        ctk.CTkButton(dialog, text="OK", width=90, command=dialog.destroy).pack(pady=(0, 14))
+
+    def _confirm(self, title: str, message: str) -> bool:
+        if self._confirm_handler is not None:
+            return bool(self._confirm_handler(title, message))
+        result = {"ok": False}
+        dialog = ctk.CTkToplevel(self.root)
+        dialog.title(title)
+        dialog.geometry("380x160")
+        dialog.grab_set()
+        ctk.CTkLabel(dialog, text=message, wraplength=340, justify="left").pack(
+            padx=16, pady=(20, 12), fill="both", expand=True
+        )
+        btns = ctk.CTkFrame(dialog, fg_color="transparent")
+        btns.pack(pady=(0, 14))
+
+        def _accept() -> None:
+            result["ok"] = True
+            dialog.destroy()
+
+        ctk.CTkButton(btns, text="Yes", width=90, command=_accept).pack(side="left", padx=6)
+        ctk.CTkButton(btns, text="Cancel", width=90, command=dialog.destroy).pack(side="left", padx=6)
+        dialog.protocol("WM_DELETE_WINDOW", dialog.destroy)
+        if hasattr(self.root, "wait_window"):
+            self.root.wait_window(dialog)
+        return result["ok"]
 
     def on_close(self) -> None:
         """Ensure background engine stops and keys are released on window close."""

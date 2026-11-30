@@ -1,9 +1,9 @@
 # GestureDrive — Ralph Loop Progress Tracker
 
 ## Summary
-- **Current Phase:** Phase 5 (Gesture Calibration) — `IN_PROGRESS`
-- **Next Phase:** Phase 6 (Custom Gesture Recording)
-- **Progress:** `25 / 36` tasks completed (`69.4%`)
+- **Current Phase:** Phase 6 (Custom Gesture Recording) — `IN_PROGRESS`
+- **Next Phase:** Phase 7 (Mouse Control)
+- **Progress:** `26 / 36` tasks completed (`72.2%`)
 - **Last Updated:** 2026-11-30
 
 ---
@@ -50,7 +50,7 @@
 | `GESTURE-005` | 4 | Add two-hand unit & regression test suite | `DONE` | feat/gesture-005-two-hand-tests | 2026-11-30 |
 | `CAL-001` | 5 | Implement landmark feature extraction & calibration capture | `DONE` | feat/cal-001-collection | 2026-11-30 |
 | `CAL-002` | 5 | Implement `CalibratedClassifier` & `--calibration` flag | `DONE` | feat/cal-002-classifier | 2026-11-30 |
-| `CAL-003` | 5 | Integrate calibration wizard in GUI & add tests | `NOT_STARTED` | - | - |
+| `CAL-003` | 5 | Integrate calibration wizard in GUI & add tests | `DONE` | feat/cal-003-wizard-tests | 2026-11-30 |
 | `REC-001` | 6 | Implement landmark normalization, resampling & recording | `NOT_STARTED` | - | - |
 | `REC-002` | 6 | Implement DTW/Euclidean matcher & profile integration | `NOT_STARTED` | - | - |
 | `REC-003` | 6 | Integrate custom gesture GUI manager & add tests | `NOT_STARTED` | - | - |
@@ -92,3 +92,4 @@
 | 2026-11-30 | `GESTURE-005` | Created `tests/test_two_hand.py` verifying dual-hand selective release & single-hand `maxHands=1` regression parity (`91 passed` total, `ruff` clean). |
 | 2026-11-30 | `CAL-001` | Added `gesturedrive/calibration.py` (`extract_hand_features`, `CalibrationProfile`, `CalibrationSession`) with zero OpenCV imports. |
 | 2026-11-30 | `CAL-002` | Added `CalibratedClassifier` with `classify()` fallback and wired `--calibration` CLI flag into `app.py` (`92 passed`). |
+| 2026-11-30 | `CAL-003` | Added GUI Calibration Wizard & Reset Calibration, plus `tests/test_calibration.py` achieving 92% coverage (`98 passed` total, `ruff` clean). |

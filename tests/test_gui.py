@@ -150,6 +150,7 @@ class _FakeCTkModule(SimpleNamespace):
     CTkEntry = _FakeWidget
     CTkSegmentedButton = _FakeWidget
     CTkToplevel = _FakeWidget
+    CTkProgressBar = _FakeWidget
     CTkFont = staticmethod(lambda **kw: kw)
     set_appearance_mode = staticmethod(lambda mode: None)
     set_default_color_theme = staticmethod(lambda theme: None)
@@ -303,7 +304,17 @@ def test_gui_engine_start_pause_stop_and_close(monkeypatch, tmp_path: Path) -> N
     started = threading.Event()
     stopped_cleanly = threading.Event()
 
-    def fake_runner(settings, profile, backend, *, stop_event, pause_event, on_status, dry_run):
+    def fake_runner(
+        settings,
+        profile,
+        backend,
+        *,
+        stop_event,
+        pause_event,
+        on_status,
+        dry_run,
+        calibration_profile=None,
+    ):
         started.set()
         on_status({"paused": False, "gesture": "OPEN_PALM", "fps": 25.0, "latency_ms": 8.0})
         stop_event.wait(timeout=2.0)

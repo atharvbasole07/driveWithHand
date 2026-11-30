@@ -1,6 +1,6 @@
 # GestureDrive — Ralph Task Index
 
-**Total Tasks:** 36 (`1 DONE`, `35 NOT_STARTED`)  
+**Total Tasks:** 36 (`2 DONE`, `34 NOT_STARTED`)  
 **Phases:** 9 (Phase 0 through Phase 8)
 
 ## Status Legend
@@ -19,7 +19,7 @@
 ## Phase 1: Core Verification, Hardening & Packaging
 | Task ID | Title | Priority | Status | Dependencies | Spec |
 |---|---|---|---|---|---|
-| `CORE-001` | Add unit tests for CLI, HUD, camera & DryRunBackend | P1 | `NOT_STARTED` | `AUDIT-000` | [CORE-001.md](TASKS/CORE-001.md) |
+| `CORE-001` | Add unit tests for CLI, HUD, camera & DryRunBackend | P1 | `DONE` | `AUDIT-000` | [CORE-001.md](TASKS/CORE-001.md) |
 | `CORE-002` | Harden Settings & Profile schema/key validation | P1 | `NOT_STARTED` | `AUDIT-000` | [CORE-002.md](TASKS/CORE-002.md) |
 | `CORE-003` | Extract `run_session()` & fix per-binding tap cooldown | P1 | `NOT_STARTED` | `CORE-001`, `CORE-002` | [CORE-003.md](TASKS/CORE-003.md) |
 | `PKG-001` | Create `GestureDrive.spec` PyInstaller configuration | P1 | `NOT_STARTED` | `AUDIT-000` | [PKG-001.md](TASKS/PKG-001.md) |

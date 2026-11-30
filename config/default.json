@@ -10,5 +10,6 @@
   "tap_cooldown_ms": 300,
   "mirror": true,
   "flip_handedness": false,
-  "show_preview": true
+  "show_preview": true,
+  "global_hotkey": "<ctrl>+<shift>+g"
 }

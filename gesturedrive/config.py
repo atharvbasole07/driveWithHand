@@ -72,6 +72,7 @@ class Settings:
     mirror: bool = True
     flip_handedness: bool = False
     show_preview: bool = True
+    global_hotkey: str = "<ctrl>+<shift>+g"
 
     def validate(self) -> Settings:
         for name in _INT_FIELDS:
@@ -81,6 +82,8 @@ class Settings:
         for name in _BOOL_FIELDS:
             if not isinstance(getattr(self, name), bool):
                 raise ConfigError(f"{name} must be a boolean")
+        if not isinstance(self.global_hotkey, str) or not self.global_hotkey.strip():
+            raise ConfigError("global_hotkey must be a non-empty string")
         if not isinstance(self.detection_confidence, (int, float)) or isinstance(
             self.detection_confidence, bool
         ):

@@ -392,6 +392,7 @@ class GestureDriveGUI:
         for field_name, switch in self._switch_widgets.items():
             kwargs[field_name] = bool(switch.get())
 
+        kwargs["global_hotkey"] = self.settings.global_hotkey
         return Settings(**kwargs).validate()
 
     def refresh_profiles(self) -> None:

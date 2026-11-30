@@ -89,6 +89,8 @@ def test_non_dict_json_rejected(tmp_path):
         {"stable_frames": True},
         {"detection_confidence": "0.5"},
         {"mirror": "yes"},
+        {"global_hotkey": "   "},
+        {"global_hotkey": 123},
     ],
 )
 def test_settings_rejects_invalid_types_and_bounds(tmp_path, payload):

@@ -1,8 +1,9 @@
-"""System tray integration for GestureDrive (free of OpenCV imports)."""
+"""System tray integration and global hotkey listener (free of OpenCV imports)."""
 from __future__ import annotations
 
 import logging
 import threading
+import time
 from collections.abc import Callable
 from dataclasses import replace
 from typing import Any
@@ -41,6 +42,68 @@ def create_status_icon(state: str, size: int = 64) -> Any:
     return img
 
 
+class HotkeyListener:
+    """Debounced OS-wide global hotkey wrapper using pynput."""
+
+    def __init__(
+        self,
+        hotkey: str,
+        on_toggle: Callable[[], object],
+        *,
+        debounce_ms: int = 250,
+        clock: Callable[[], float] = time.monotonic,
+        hotkeys_factory: Callable[[dict[str, Callable[[], None]]], Any] | None = None,
+    ) -> None:
+        self.hotkey = hotkey
+        self._on_toggle = on_toggle
+        self._debounce_s = max(0, debounce_ms) / 1000.0
+        self._clock = clock
+        self._hotkeys_factory = hotkeys_factory
+        self._last_trigger = -1e9
+        self._listener: Any | None = None
+
+    def _handle_press(self) -> None:
+        now = self._clock()
+        if now - self._last_trigger < self._debounce_s:
+            return
+        self._last_trigger = now
+        self._on_toggle()
+
+    def start(self) -> bool:
+        """Start listening for the configured hotkey; returns False on hook error."""
+        if self._listener is not None:
+            return True
+        factory = self._hotkeys_factory
+        if factory is None:
+            try:
+                from pynput.keyboard import GlobalHotKeys
+
+                factory = GlobalHotKeys
+            except ImportError:
+                log.warning("pynput not installed; global hotkey disabled.")
+                return False
+        try:
+            listener = factory({self.hotkey: self._handle_press})
+            listener.start()
+            self._listener = listener
+            log.info("Registered global hotkey: %s", self.hotkey)
+            return True
+        except (ValueError, OSError, RuntimeError) as exc:
+            log.warning("Could not register global hotkey %r: %s", self.hotkey, exc)
+            self._listener = None
+            return False
+
+    def stop(self) -> None:
+        """Stop the background hotkey listener cleanly."""
+        if self._listener is not None:
+            try:
+                self._listener.stop()
+            except Exception:
+                log.exception("Failed stopping hotkey listener")
+            finally:
+                self._listener = None
+
+
 class TrayManager:
     """Manages GestureDrive background engine lifecycle from a system tray icon."""
 
@@ -53,6 +116,7 @@ class TrayManager:
         session_runner: Callable[..., int] | None = None,
         gui_launcher: Callable[[], int] | None = None,
         tray_module: Any | None = None,
+        hotkeys_factory: Callable[[dict[str, Callable[[], None]]], Any] | None = None,
     ) -> None:
         self._tray = tray_module if tray_module is not None else pystray
         if self._tray is None:
@@ -69,6 +133,11 @@ class TrayManager:
         self._thread: threading.Thread | None = None
         self._state = "stopped"
         self.icon: Any | None = None
+        self.hotkey_listener = HotkeyListener(
+            self.settings.global_hotkey,
+            self.toggle_pause,
+            hotkeys_factory=hotkeys_factory,
+        )
 
     @property
     def state(self) -> str:
@@ -145,7 +214,6 @@ class TrayManager:
         """Switch active profile, restarting the engine if currently running."""
         if not name:
             return
-        # Validate target before stopping active profile.
         resolve_profile_path(name)
         was_running = self.is_running
         if was_running:
@@ -193,24 +261,27 @@ class TrayManager:
         )
 
     def exit_app(self) -> None:
-        """Stop the engine and remove the system tray icon."""
+        """Stop the engine, global hotkey listener, and tray icon."""
+        self.hotkey_listener.stop()
         self.stop_engine()
         if self.icon is not None:
             self.icon.stop()
 
     def run(self, auto_start: bool = True) -> int:
-        """Create the tray icon, optionally start recognition, and enter the tray loop."""
+        """Create the tray icon, register hotkey, start recognition, and enter loop."""
         self.icon = self._tray.Icon(
             "GestureDrive",
             create_status_icon(self._state),
             f"GestureDrive - {self._state.capitalize()} ({self.profile_name})",
             menu=self.build_menu(),
         )
+        self.hotkey_listener.start()
         if auto_start:
             self.start_engine()
         try:
             self.icon.run()
         finally:
+            self.hotkey_listener.stop()
             self.stop_engine()
         return 0
 

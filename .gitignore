@@ -7,4 +7,5 @@ dist/
 !GestureDrive.spec
 .pytest_cache/
 .coverage
+*.task
 logs/

@@ -181,3 +181,23 @@ def test_gui_empty_profiles_dir_handled(headless_gui) -> None:
     assert win.selected_profile is None
     assert win.profile_name_label.cget("text") == "No profiles found"
     assert sys.version_info >= (3, 9)
+
+
+def test_gui_loads_saves_and_resets_settings(headless_gui) -> None:
+    win, tmp_path = headless_gui
+    assert win.settings.stable_frames == 3
+
+    win.settings.stable_frames = 6
+    assert win.save_settings() is True
+    persisted = json.loads((tmp_path / "config" / "default.json").read_text(encoding="utf-8"))
+    assert persisted["stable_frames"] == 6
+
+    win.reset_settings()
+    assert win.settings.stable_frames == 3
+
+
+def test_gui_save_invalid_settings_reports_error(headless_gui) -> None:
+    win, _ = headless_gui
+    win.settings.detection_confidence = 5.0
+    assert win.save_settings() is False
+    assert "detection_confidence" in win.settings_status_label.cget("text")

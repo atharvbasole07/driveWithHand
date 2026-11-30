@@ -1,6 +1,6 @@
 # GestureDrive — Ralph Task Index
 
-**Total Tasks:** 36 (`14 DONE`, `22 NOT_STARTED`)  
+**Total Tasks:** 36 (`15 DONE`, `21 NOT_STARTED`)  
 **Phases:** 9 (Phase 0 through Phase 8)
 
 ## Status Legend
@@ -36,7 +36,7 @@
 | `GUI-005` | Implement key remapping UI & capture dialog | P2 | `DONE` | `GUI-002`, `CORE-002` | [GUI-005.md](TASKS/GUI-005.md) |
 | `GUI-006` | Implement background start/stop/pause engine controls | P2 | `DONE` | `GUI-002`, `GUI-004`, `CORE-003` | [GUI-006.md](TASKS/GUI-006.md) |
 | `GUI-007` | Add GUI validation, confirmation & error handling | P2 | `DONE` | `GUI-004`, `GUI-005`, `GUI-006` | [GUI-007.md](TASKS/GUI-007.md) |
-| `GUI-008` | Add headless GUI unit & integration tests | P2 | `NOT_STARTED` | `GUI-007` | [GUI-008.md](TASKS/GUI-008.md) |
+| `GUI-008` | Add headless GUI unit & integration tests | P2 | `DONE` | `GUI-007` | [GUI-008.md](TASKS/GUI-008.md) |
 
 ## Phase 3: System Tray & Global Hotkeys (`FR-15`)
 | Task ID | Title | Priority | Status | Dependencies | Spec |

@@ -14,6 +14,7 @@ import cv2
 from cvzone.HandTrackingModule import HandDetector
 
 from . import __version__
+from .calibration import CalibratedClassifier, CalibrationProfile, default_calibration_path
 from .camera import ThreadedCamera
 from .config import ConfigError, Profile, Settings, list_profiles, resolve_profile_path
 from .controller import DryRunBackend, KeyBackend, KeyController, PyAutoGUIBackend
@@ -22,7 +23,6 @@ from .gestures import (
     HandRole,
     MultiHandStabilizer,
     Stabilizer,
-    classify,
     classify_hands,
     resolve_hand_role,
 )
@@ -37,6 +37,7 @@ def parse_args(argv=None) -> argparse.Namespace:
     p.add_argument("--camera", type=int, help="override camera index")
     p.add_argument("--dry-run", action="store_true", help="log keys instead of sending them")
     p.add_argument("--no-preview", action="store_true", help="hide the camera window")
+    p.add_argument("--calibration", type=Path, help="path to calibration JSON file")
     p.add_argument("--list-profiles", action="store_true")
     p.add_argument("--gui", action="store_true", help="launch the desktop settings GUI")
     p.add_argument("--tray", action="store_true", help="run minimized in the system tray")
@@ -98,6 +99,7 @@ def run_session(
     pause_event: threading.Event | None = None,
     on_status: Callable[[dict[str, Any]], None] | None = None,
     dry_run: bool = False,
+    calibration_profile: CalibrationProfile | None = None,
     camera_factory: Callable[..., Any] | None = None,
     detector_factory: Callable[..., Any] | None = None,
 ) -> int:
@@ -110,6 +112,7 @@ def run_session(
     controller = KeyController(profile, backend, settings.tap_cooldown_ms)
     stabilizer = Stabilizer(settings.stable_frames, settings.no_hand_release_frames)
     multi_stabilizer = MultiHandStabilizer(settings.stable_frames, settings.no_hand_release_frames)
+    calibrated = CalibratedClassifier(calibration_profile)
     detector = det_cls(maxHands=max_hands, detectionCon=settings.detection_confidence)
 
     cam = cam_cls(settings.camera_index, settings.frame_width, settings.frame_height)
@@ -176,7 +179,12 @@ def run_session(
                         log.info("gestures -> %s", hud_status)
                         last_logged_two = hud_status
                 else:
-                    raw = classify(detector.fingersUp(last_hands[0])) if last_hands else Gesture.NONE
+                    if last_hands:
+                        hand0 = last_hands[0]
+                        lm0 = hand0.get("lmList") if isinstance(hand0, dict) else None
+                        raw = calibrated.classify_hand(detector.fingersUp(hand0), lm0)
+                    else:
+                        raw = Gesture.NONE
                     stable = stabilizer.update(raw)
                     controller.apply(stable)
                     hud_status = stable.name
@@ -246,8 +254,19 @@ def run(args: argparse.Namespace) -> int:
     if args.no_preview:
         settings.show_preview = False
     profile = Profile.load(resolve_profile_path(args.profile))
+    calibration_profile: CalibrationProfile | None = None
+    if args.calibration is not None:
+        calibration_profile = CalibrationProfile.load(args.calibration)
+    elif default_calibration_path().exists():
+        calibration_profile = CalibrationProfile.load()
     backend: KeyBackend = DryRunBackend() if args.dry_run else PyAutoGUIBackend()
-    return run_session(settings, profile, backend, dry_run=args.dry_run)
+    return run_session(
+        settings,
+        profile,
+        backend,
+        dry_run=args.dry_run,
+        calibration_profile=calibration_profile,
+    )
 
 
 def main(argv=None) -> int:

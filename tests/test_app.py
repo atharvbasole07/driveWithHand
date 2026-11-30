@@ -279,3 +279,10 @@ def test_draw_hud_two_hand_status_text() -> None:
     profile = Profile("Two", {"OPEN_PALM": Binding("right", "hold", "left")})
     app.draw_hud(frame, profile, Gesture.NONE, 22.0, 10.0, False, False, status_text="L:OPEN_PALM R:FIST")
     assert frame.sum() > 0
+
+
+def test_parse_args_and_invalid_calibration_returns_2(tmp_path) -> None:
+    missing = tmp_path / "missing_cal.json"
+    args = app.parse_args(["--calibration", str(missing)])
+    assert args.calibration == missing
+    assert app.main(["--calibration", str(missing)]) == 2

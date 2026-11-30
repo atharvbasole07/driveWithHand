@@ -10,7 +10,7 @@ from pathlib import Path
 import numpy as np
 
 from .config import ROOT, ConfigError
-from .gestures import Gesture
+from .gestures import Gesture, classify
 
 CALIBRATION_GESTURES: tuple[Gesture, ...] = (
     Gesture.OPEN_PALM,
@@ -169,3 +169,44 @@ class CalibrationSession:
                 "std": [round(float(x), 6) for x in arr.std(axis=0)],
             }
         return CalibrationProfile(stats=stats).validate()
+
+
+class CalibratedClassifier:
+    """Scores live landmarks against a user's CalibrationProfile, with fallback to classify()."""
+
+    def __init__(
+        self,
+        profile: CalibrationProfile | None = None,
+        z_threshold: float = 2.5,
+        min_std: float = 0.05,
+    ) -> None:
+        self.profile = profile
+        self.z_threshold = z_threshold
+        self.min_std = min_std
+
+    def classify_hand(
+        self,
+        fingers: Sequence[int],
+        lm_list: Sequence[Sequence[float]] | None = None,
+    ) -> Gesture:
+        """Return calibrated Gesture when within threshold, else fall back to classify(fingers)."""
+        if self.profile is None or lm_list is None:
+            return classify(fingers)
+        try:
+            feat = np.asarray(extract_hand_features(lm_list), dtype=float)
+        except ValueError:
+            return classify(fingers)
+
+        best_name: str | None = None
+        best_dist = float("inf")
+        for g_name, entry in self.profile.stats.items():
+            mean = np.asarray(entry["mean"], dtype=float)
+            std = np.maximum(np.asarray(entry["std"], dtype=float), self.min_std)
+            dist = float(np.sqrt(np.mean(((feat - mean) / std) ** 2)))
+            if dist < best_dist:
+                best_dist = dist
+                best_name = g_name
+
+        if best_name is not None and best_dist <= self.z_threshold:
+            return Gesture[best_name]
+        return classify(fingers)

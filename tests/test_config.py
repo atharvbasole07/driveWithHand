@@ -1,4 +1,3 @@
-import importlib
 import json
 import sys
 
@@ -108,12 +107,9 @@ def test_frozen_meipass_root_resolution(tmp_path, monkeypatch):
         json.dumps({"name": "Frozen", "bindings": {"FIST": {"key": "a", "mode": "tap"}}})
     )
     monkeypatch.setattr(sys, "_MEIPASS", str(bundle), raising=False)
-    importlib.reload(config_mod)
-    try:
-        assert config_mod.ROOT == bundle
-        assert config_mod.Settings.load().stable_frames == 4
-        assert config_mod.list_profiles() == ["frozen_test"]
-        assert config_mod.Profile.load(config_mod.resolve_profile_path("frozen_test")).name == "Frozen"
-    finally:
-        monkeypatch.delattr(sys, "_MEIPASS", raising=False)
-        importlib.reload(config_mod)
+    resolved = config_mod._resolve_root()
+    monkeypatch.setattr(config_mod, "ROOT", resolved)
+    assert config_mod.ROOT == bundle
+    assert Settings.load().stable_frames == 4
+    assert list_profiles() == ["frozen_test"]
+    assert Profile.load(resolve_profile_path("frozen_test")).name == "Frozen"

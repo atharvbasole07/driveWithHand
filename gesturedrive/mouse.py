@@ -3,7 +3,9 @@ from __future__ import annotations
 
 import logging
 import math
-from collections.abc import Sequence
+import time
+from collections.abc import Callable, Sequence
+from enum import Enum
 from typing import Protocol
 
 log = logging.getLogger(__name__)
@@ -169,8 +171,33 @@ class CursorMapper:
         return ix, iy
 
 
+class PinchState(str, Enum):
+    IDLE = "IDLE"
+    PINCH_PENDING = "PINCH_PENDING"
+    DRAGGING = "DRAGGING"
+
+
+def _lm_dist(a: Sequence[float], b: Sequence[float]) -> float:
+    dx = float(a[0]) - float(b[0])
+    dy = float(a[1]) - float(b[1])
+    dz = (float(a[2]) - float(b[2])) if (len(a) > 2 and len(b) > 2) else 0.0
+    return math.sqrt(dx * dx + dy * dy + dz * dz)
+
+
+def normalized_pinch_ratios(lm_list: Sequence[Sequence[float]]) -> tuple[float, float] | None:
+    """Return palm-normalized (thumb-index, thumb-middle) distance ratios."""
+    if len(lm_list) != 21:
+        return None
+    palm_scale = _lm_dist(lm_list[0], lm_list[9])
+    if palm_scale <= 1e-6:
+        return None
+    idx_ratio = _lm_dist(lm_list[4], lm_list[8]) / palm_scale
+    mid_ratio = _lm_dist(lm_list[4], lm_list[12]) / palm_scale
+    return idx_ratio, mid_ratio
+
+
 class MouseController:
-    """Translates 21-point hand landmarks into cursor movement."""
+    """Translates 21-point hand landmarks into cursor movement and pinch clicks."""
 
     def __init__(
         self,
@@ -180,6 +207,11 @@ class MouseController:
         sensitivity: float = 1.2,
         frame_padding: float = 0.15,
         dead_zone_px: float = 2.0,
+        pinch_threshold: float = 0.25,
+        drag_threshold_ms: int = 300,
+        pinch_stable_frames: int = 2,
+        right_click_cooldown_ms: int = 400,
+        clock: Callable[[], float] = time.monotonic,
     ) -> None:
         self.backend = backend
         self.mapper = CursorMapper(
@@ -189,15 +221,79 @@ class MouseController:
             frame_padding=frame_padding,
             dead_zone_px=dead_zone_px,
         )
+        self.pinch_threshold = pinch_threshold
+        self.drag_threshold_s = max(0, drag_threshold_ms) / 1000.0
+        self.pinch_stable_frames = max(1, pinch_stable_frames)
+        self.right_click_cooldown_s = max(0, right_click_cooldown_ms) / 1000.0
+        self._clock = clock
 
-    def update(self, lm_list: Sequence[Sequence[float]] | None, frame_size: tuple[int, int]) -> None:
-        """Process one frame of landmarks and update cursor position."""
+        self.pinch_state = PinchState.IDLE
+        self._left_count = 0
+        self._right_count = 0
+        self._pinch_start = 0.0
+        self._last_right_click = -1e9
+
+    def update(self, lm_list: Sequence[Sequence[float]] | None, frame_size: tuple[int, int]) -> str:
+        """Process one frame of landmarks; return current mouse status label."""
         if not lm_list or len(lm_list) != 21:
             self.release_all()
-            return
-        pos = self.mapper.map_point(float(lm_list[8][0]), float(lm_list[8][1]), *frame_size)
-        if pos is not None:
-            self.backend.move_to(*pos)
+            return "NONE"
+
+        ratios = normalized_pinch_ratios(lm_list)
+        if ratios is not None:
+            idx_ratio, mid_ratio = ratios
+            self._update_pinch(idx_ratio, mid_ratio)
+
+        # Freeze pointer briefly during click recognition to prevent click-drift
+        if self.pinch_state != PinchState.PINCH_PENDING:
+            pos = self.mapper.map_point(float(lm_list[8][0]), float(lm_list[8][1]), *frame_size)
+            if pos is not None:
+                self.backend.move_to(*pos)
+        return self.pinch_state.value
+
+    def _update_pinch(self, idx_ratio: float, mid_ratio: float) -> None:
+        now = self._clock()
+        left_pinched = idx_ratio < self.pinch_threshold
+        right_pinched = (not left_pinched) and (mid_ratio < self.pinch_threshold)
+
+        if left_pinched:
+            self._left_count += 1
+            self._right_count = 0
+            if self.pinch_state == PinchState.IDLE and self._left_count >= self.pinch_stable_frames:
+                self.pinch_state = PinchState.PINCH_PENDING
+                self._pinch_start = now
+            elif (
+                self.pinch_state == PinchState.PINCH_PENDING
+                and (now - self._pinch_start) >= self.drag_threshold_s
+            ):
+                self.pinch_state = PinchState.DRAGGING
+                self.backend.mouse_down()
+        else:
+            self._left_count = 0
+            if self.pinch_state == PinchState.PINCH_PENDING:
+                self.backend.click()
+                self.pinch_state = PinchState.IDLE
+            elif self.pinch_state == PinchState.DRAGGING:
+                self.backend.mouse_up()
+                self.pinch_state = PinchState.IDLE
+
+            if right_pinched:
+                self._right_count += 1
+                if (
+                    self._right_count >= self.pinch_stable_frames
+                    and (now - self._last_right_click) >= self.right_click_cooldown_s
+                ):
+                    self.backend.right_click()
+                    self._last_right_click = now
+                    self._right_count = 0
+            else:
+                self._right_count = 0
 
     def release_all(self) -> None:
+        """Release any active drag state and reset smoothing/pinch counters."""
+        if self.pinch_state == PinchState.DRAGGING:
+            self.backend.mouse_up()
+        self.pinch_state = PinchState.IDLE
+        self._left_count = 0
+        self._right_count = 0
         self.mapper.reset()

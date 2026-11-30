@@ -1,6 +1,6 @@
 # GestureDrive — Ralph Task Index
 
-**Total Tasks:** 36 (`15 DONE`, `21 NOT_STARTED`)  
+**Total Tasks:** 36 (`16 DONE`, `20 NOT_STARTED`)  
 **Phases:** 9 (Phase 0 through Phase 8)
 
 ## Status Legend
@@ -41,7 +41,7 @@
 ## Phase 3: System Tray & Global Hotkeys (`FR-15`)
 | Task ID | Title | Priority | Status | Dependencies | Spec |
 |---|---|---|---|---|---|
-| `TRAY-001` | Implement system tray icon & menu (`--tray`) | P2 | `NOT_STARTED` | `GUI-006` | [TRAY-001.md](TASKS/TRAY-001.md) |
+| `TRAY-001` | Implement system tray icon & menu (`--tray`) | P2 | `DONE` | `GUI-006` | [TRAY-001.md](TASKS/TRAY-001.md) |
 | `TRAY-002` | Implement configurable global hotkey toggle | P2 | `NOT_STARTED` | `TRAY-001`, `CORE-002` | [TRAY-002.md](TASKS/TRAY-002.md) |
 | `TRAY-003` | Add mocked tray & global hotkey tests | P2 | `NOT_STARTED` | `TRAY-002` | [TRAY-003.md](TASKS/TRAY-003.md) |
 

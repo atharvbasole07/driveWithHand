@@ -3,7 +3,7 @@
 ## Summary
 - **Current Phase:** Phase 3 (System Tray & Global Hotkeys) — `IN_PROGRESS`
 - **Next Phase:** Phase 4 (Two-Hand Gesture Support)
-- **Progress:** `15 / 36` tasks completed (`41.7%`)
+- **Progress:** `16 / 36` tasks completed (`44.4%`)
 - **Last Updated:** 2026-11-30
 
 ---
@@ -40,7 +40,7 @@
 | `GUI-006` | 2 | Implement background start/stop/pause engine controls | `DONE` | feat/gui-006-engine-controls | 2026-11-30 |
 | `GUI-007` | 2 | Add GUI validation, confirmation & error handling | `DONE` | feat/gui-007-validation-errors | 2026-11-30 |
 | `GUI-008` | 2 | Add headless GUI unit & integration tests | `DONE` | feat/gui-008-gui-tests | 2026-11-30 |
-| `TRAY-001` | 3 | Implement system tray icon & menu (`--tray`) | `NOT_STARTED` | - | - |
+| `TRAY-001` | 3 | Implement system tray icon & menu (`--tray`) | `DONE` | feat/tray-001-system-tray | 2026-11-30 |
 | `TRAY-002` | 3 | Implement configurable global hotkey toggle | `NOT_STARTED` | - | - |
 | `TRAY-003` | 3 | Add mocked tray & global hotkey tests | `NOT_STARTED` | - | - |
 | `GESTURE-001` | 4 | Add `HandRole` & dual-hand classification/stabilizers | `NOT_STARTED` | - | - |
@@ -82,3 +82,4 @@
 | 2026-11-30 | `GUI-006` | Added Start/Stop/Pause engine buttons, Dry Run switch, daemon `run_session()` worker, queue status polling, and `WM_DELETE_WINDOW` cleanup (`67 passed`). |
 | 2026-11-30 | `GUI-007` | Added confirmation dialogs, unsaved-profile-switch guard, camera error prompts, and worker-thread exception surfacing (`69 passed`). |
 | 2026-11-30 | `GUI-008` | Expanded `tests/test_gui.py` to 15 headless tests achieving 95% coverage on `gesturedrive/gui.py` (`72 passed` total, `ruff` clean). |
+| 2026-11-30 | `TRAY-001` | Implemented `gesturedrive/tray.py` (`TrayManager`, Pillow status badges, dynamic profile menu), `--tray` CLI flag, and `pystray`/`Pillow` deps (`73 passed`). |

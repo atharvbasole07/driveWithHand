@@ -21,6 +21,7 @@ def test_parse_args_defaults() -> None:
     assert args.no_preview is False
     assert args.list_profiles is False
     assert args.gui is False
+    assert args.tray is False
     assert args.verbose is False
 
 
@@ -253,3 +254,21 @@ def test_launch_gui_missing_customtkinter_returns_1(monkeypatch) -> None:
 
     monkeypatch.setattr(gui_mod, "ctk", None)
     assert gui_mod.launch_gui() == 1
+
+
+def test_parse_args_and_main_tray_dispatch(monkeypatch) -> None:
+    import gesturedrive.tray as tray_mod
+
+    args = app.parse_args(["--tray", "-p", "slideshow", "--dry-run"])
+    assert args.tray is True
+
+    captured: dict = {}
+
+    def fake_launch_tray(*, settings, profile_name: str, dry_run: bool) -> int:
+        captured["profile_name"] = profile_name
+        captured["dry_run"] = dry_run
+        return 0
+
+    monkeypatch.setattr(tray_mod, "launch_tray", fake_launch_tray)
+    assert app.main(["--tray", "-p", "slideshow", "--dry-run"]) == 0
+    assert captured == {"profile_name": "slideshow", "dry_run": True}

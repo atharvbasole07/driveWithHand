@@ -2,6 +2,8 @@
 from __future__ import annotations
 
 import logging
+import math
+from collections.abc import Sequence
 from typing import Protocol
 
 log = logging.getLogger(__name__)
@@ -98,3 +100,104 @@ class DryRunMouseBackend:
 
     def scroll(self, amount: int) -> None:
         log.info("[dry-run] mouse scroll: %d", amount)
+
+
+class CursorMapper:
+    """Maps camera-space index finger coordinates to smoothed screen coordinates."""
+
+    def __init__(
+        self,
+        screen_size: tuple[int, int],
+        *,
+        smoothing: float = 0.35,
+        sensitivity: float = 1.2,
+        frame_padding: float = 0.15,
+        dead_zone_px: float = 2.0,
+    ) -> None:
+        if not 0.0 < smoothing <= 1.0:
+            raise ValueError("smoothing must be in (0, 1]")
+        if sensitivity <= 0.0:
+            raise ValueError("sensitivity must be > 0")
+        if not 0.0 <= frame_padding < 0.45:
+            raise ValueError("frame_padding must be in [0, 0.45)")
+        self.screen_w, self.screen_h = screen_size
+        self.smoothing = smoothing
+        self.sensitivity = sensitivity
+        self.frame_padding = frame_padding
+        self.dead_zone_px = max(0.0, dead_zone_px)
+        self._smoothed: tuple[float, float] | None = None
+        self._last_sent: tuple[int, int] | None = None
+
+    def reset(self) -> None:
+        self._smoothed = None
+        self._last_sent = None
+
+    def map_point(self, fx: float, fy: float, frame_w: int, frame_h: int) -> tuple[int, int] | None:
+        """Transform a camera coordinate into a smoothed screen position or None if inside dead zone."""
+        if frame_w <= 0 or frame_h <= 0:
+            return None
+        pad_x = frame_w * self.frame_padding
+        pad_y = frame_h * self.frame_padding
+        span_x = max(1.0, frame_w - 2.0 * pad_x)
+        span_y = max(1.0, frame_h - 2.0 * pad_y)
+
+        nx = (fx - pad_x) / span_x
+        ny = (fy - pad_y) / span_y
+        nx = 0.5 + (nx - 0.5) * self.sensitivity
+        ny = 0.5 + (ny - 0.5) * self.sensitivity
+        nx = max(0.0, min(1.0, nx))
+        ny = max(0.0, min(1.0, ny))
+
+        tx = nx * max(0, self.screen_w - 1)
+        ty = ny * max(0, self.screen_h - 1)
+
+        if self._smoothed is None:
+            sx, sy = tx, ty
+        else:
+            alpha = self.smoothing
+            sx = alpha * tx + (1.0 - alpha) * self._smoothed[0]
+            sy = alpha * ty + (1.0 - alpha) * self._smoothed[1]
+        self._smoothed = (sx, sy)
+
+        ix, iy = clamp_coords(sx, sy, self.screen_w, self.screen_h)
+        if (
+            self._last_sent is not None
+            and math.hypot(ix - self._last_sent[0], iy - self._last_sent[1]) < self.dead_zone_px
+        ):
+            return None
+        self._last_sent = (ix, iy)
+        return ix, iy
+
+
+class MouseController:
+    """Translates 21-point hand landmarks into cursor movement."""
+
+    def __init__(
+        self,
+        backend: MouseBackend,
+        *,
+        smoothing: float = 0.35,
+        sensitivity: float = 1.2,
+        frame_padding: float = 0.15,
+        dead_zone_px: float = 2.0,
+    ) -> None:
+        self.backend = backend
+        self.mapper = CursorMapper(
+            backend.screen_size(),
+            smoothing=smoothing,
+            sensitivity=sensitivity,
+            frame_padding=frame_padding,
+            dead_zone_px=dead_zone_px,
+        )
+
+    def update(self, lm_list: Sequence[Sequence[float]] | None, frame_size: tuple[int, int]) -> None:
+        """Process one frame of landmarks and update cursor position."""
+        if not lm_list or len(lm_list) != 21:
+            self.release_all()
+            return
+        pos = self.mapper.map_point(float(lm_list[8][0]), float(lm_list[8][1]), *frame_size)
+        if pos is not None:
+            self.backend.move_to(*pos)
+
+    def release_all(self) -> None:
+        self.mapper.reset()

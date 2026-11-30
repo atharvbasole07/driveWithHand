@@ -17,7 +17,15 @@ from . import __version__
 from .camera import ThreadedCamera
 from .config import ConfigError, Profile, Settings, list_profiles, resolve_profile_path
 from .controller import DryRunBackend, KeyBackend, KeyController, PyAutoGUIBackend
-from .gestures import Gesture, Stabilizer, classify
+from .gestures import (
+    Gesture,
+    HandRole,
+    MultiHandStabilizer,
+    Stabilizer,
+    classify,
+    classify_hands,
+    resolve_hand_role,
+)
 
 log = logging.getLogger("gesturedrive")
 
@@ -37,9 +45,18 @@ def parse_args(argv=None) -> argparse.Namespace:
     return p.parse_args(argv)
 
 
-def draw_hud(frame, profile, gesture, fps, latency_ms, paused, dry_run) -> None:
+def draw_hud(
+    frame,
+    profile,
+    gesture,
+    fps,
+    latency_ms,
+    paused,
+    dry_run,
+    status_text: str | None = None,
+) -> None:
     color = (0, 165, 255) if paused else (0, 255, 0)
-    status = "PAUSED" if paused else gesture.name
+    status = "PAUSED" if paused else (status_text or gesture.name)
     cv2.putText(frame, f"{profile.name}: {status}", (10, 30), cv2.FONT_HERSHEY_SIMPLEX, 0.8, color, 2)
     cv2.putText(
         frame,
@@ -88,9 +105,12 @@ def run_session(
     cam_cls = camera_factory or ThreadedCamera
     det_cls = detector_factory or HandDetector
 
+    two_hand = profile.is_two_hand or settings.max_hands >= 2
+    max_hands = 2 if two_hand else settings.max_hands
     controller = KeyController(profile, backend, settings.tap_cooldown_ms)
     stabilizer = Stabilizer(settings.stable_frames, settings.no_hand_release_frames)
-    detector = det_cls(maxHands=settings.max_hands, detectionCon=settings.detection_confidence)
+    multi_stabilizer = MultiHandStabilizer(settings.stable_frames, settings.no_hand_release_frames)
+    detector = det_cls(maxHands=max_hands, detectionCon=settings.detection_confidence)
 
     cam = cam_cls(settings.camera_index, settings.frame_width, settings.frame_height)
     if not cam.opened:
@@ -104,8 +124,10 @@ def run_session(
     fps = 0.0
     last_hands: list[Any] = []
     stable = Gesture.NONE
+    hud_status = Gesture.NONE.name
     prev = time.perf_counter()
     last_logged = Gesture.NONE
+    last_logged_two = ""
 
     try:
         while stop_event is None or not stop_event.is_set():
@@ -126,18 +148,41 @@ def run_session(
             if paused:
                 controller.release_all()
                 stabilizer.reset()
+                multi_stabilizer.reset()
                 stable = Gesture.NONE
+                hud_status = "PAUSED"
             elif processed:
                 last_hands, frame = detector.findHands(
                     frame, draw=settings.show_preview, flipType=settings.flip_handedness
                 )
-                raw = classify(detector.fingersUp(last_hands[0])) if last_hands else Gesture.NONE
-                stable = stabilizer.update(raw)
-                controller.apply(stable)
-
-            if stable != last_logged:
-                log.info("gesture -> %s", stable.name)
-                last_logged = stable
+                if two_hand:
+                    detected_pairs: list[tuple[HandRole | None, list[int]]] = []
+                    for idx, hand in enumerate(last_hands[:2]):
+                        label = hand.get("type") if isinstance(hand, dict) else None
+                        role = (
+                            resolve_hand_role(str(label))
+                            if label
+                            else (HandRole.LEFT if idx == 0 else HandRole.RIGHT)
+                        )
+                        detected_pairs.append((role, detector.fingersUp(hand)))
+                    raw_map = classify_hands(detected_pairs)
+                    stable_map = multi_stabilizer.update(raw_map)
+                    controller.apply(stable_map[HandRole.LEFT], hand_role=HandRole.LEFT)
+                    controller.apply(stable_map[HandRole.RIGHT], hand_role=HandRole.RIGHT)
+                    hud_status = (
+                        f"L:{stable_map[HandRole.LEFT].name} R:{stable_map[HandRole.RIGHT].name}"
+                    )
+                    if hud_status != last_logged_two:
+                        log.info("gestures -> %s", hud_status)
+                        last_logged_two = hud_status
+                else:
+                    raw = classify(detector.fingersUp(last_hands[0])) if last_hands else Gesture.NONE
+                    stable = stabilizer.update(raw)
+                    controller.apply(stable)
+                    hud_status = stable.name
+                    if stable != last_logged:
+                        log.info("gesture -> %s", stable.name)
+                        last_logged = stable
 
             now = time.perf_counter()
             fps = 0.9 * fps + 0.1 * (1.0 / max(now - prev, 1e-6))
@@ -148,14 +193,23 @@ def run_session(
                 on_status,
                 {
                     "paused": paused,
-                    "gesture": stable.name,
+                    "gesture": hud_status if two_hand else stable.name,
                     "fps": fps,
                     "latency_ms": latency_ms,
                 },
             )
 
             if settings.show_preview:
-                draw_hud(frame, profile, stable, fps, latency_ms, paused, dry_run)
+                draw_hud(
+                    frame,
+                    profile,
+                    stable,
+                    fps,
+                    latency_ms,
+                    paused,
+                    dry_run,
+                    status_text=hud_status if two_hand else None,
+                )
                 cv2.imshow("GestureDrive", frame)
                 key = cv2.waitKey(1) & 0xFF
                 if key == ord("q"):
@@ -170,6 +224,7 @@ def run_session(
                     else:
                         local_paused = not local_paused
                     stabilizer.reset()
+                    multi_stabilizer.reset()
                     log.info(
                         "paused"
                         if (local_paused or (pause_event is not None and pause_event.is_set()))

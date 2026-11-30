@@ -1,9 +1,9 @@
 # GestureDrive — Ralph Loop Progress Tracker
 
 ## Summary
-- **Current Phase:** Phase 3 (System Tray & Global Hotkeys) — `IN_PROGRESS`
-- **Next Phase:** Phase 4 (Two-Hand Gesture Support)
-- **Progress:** `17 / 36` tasks completed (`47.2%`)
+- **Current Phase:** Phase 4 (Two-Hand Gesture Support) — `IN_PROGRESS`
+- **Next Phase:** Phase 5 (Gesture Calibration)
+- **Progress:** `18 / 36` tasks completed (`50.0%`)
 - **Last Updated:** 2026-11-30
 
 ---
@@ -42,7 +42,7 @@
 | `GUI-008` | 2 | Add headless GUI unit & integration tests | `DONE` | feat/gui-008-gui-tests | 2026-11-30 |
 | `TRAY-001` | 3 | Implement system tray icon & menu (`--tray`) | `DONE` | feat/tray-001-system-tray | 2026-11-30 |
 | `TRAY-002` | 3 | Implement configurable global hotkey toggle | `DONE` | feat/tray-002-global-hotkey | 2026-11-30 |
-| `TRAY-003` | 3 | Add mocked tray & global hotkey tests | `NOT_STARTED` | - | - |
+| `TRAY-003` | 3 | Add mocked tray & global hotkey tests | `DONE` | feat/tray-003-tray-tests | 2026-11-30 |
 | `GESTURE-001` | 4 | Add `HandRole` & dual-hand classification/stabilizers | `NOT_STARTED` | - | - |
 | `GESTURE-002` | 4 | Extend `Profile` / `Binding` schema for `hand` field | `NOT_STARTED` | - | - |
 | `GESTURE-003` | 4 | Extend `KeyController` for per-hand held-key routing | `NOT_STARTED` | - | - |
@@ -84,3 +84,4 @@
 | 2026-11-30 | `GUI-008` | Expanded `tests/test_gui.py` to 15 headless tests achieving 95% coverage on `gesturedrive/gui.py` (`72 passed` total, `ruff` clean). |
 | 2026-11-30 | `TRAY-001` | Implemented `gesturedrive/tray.py` (`TrayManager`, Pillow status badges, dynamic profile menu), `--tray` CLI flag, and `pystray`/`Pillow` deps (`73 passed`). |
 | 2026-11-30 | `TRAY-002` | Added `global_hotkey` setting + validation and debounced `HotkeyListener` (`pynput.keyboard.GlobalHotKeys`) integrated into `TrayManager` (`75 passed`). |
+| 2026-11-30 | `TRAY-003` | Created `tests/test_tray.py` with mocked `pystray`/`pynput` achieving 86% coverage on `tray.py` (`80 passed` total, `ruff` clean). |

@@ -3,7 +3,7 @@
 ## Summary
 - **Current Phase:** Phase 0 (Repository Audit & Planning) — `DONE`
 - **Next Phase:** Phase 1 (Core Hardening & Packaging) — **Awaiting Human PRD Approval**
-- **Progress:** `5 / 36` tasks completed (`13.9%`)
+- **Progress:** `6 / 36` tasks completed (`16.7%`)
 - **Last Updated:** 2026-11-30
 
 ---
@@ -30,7 +30,7 @@
 | `CORE-002` | 1 | Harden Settings & Profile schema/key validation | `DONE` | feat/core-002-validation | 2026-11-30 |
 | `CORE-003` | 1 | Extract `run_session()` & fix per-binding tap cooldown | `DONE` | feat/core-003-session-cooldown | 2026-11-30 |
 | `PKG-001` | 1 | Create `GestureDrive.spec` PyInstaller configuration | `DONE` | feat/pkg-001-spec | 2026-11-30 |
-| `PKG-002` | 1 | Create `scripts/build.py` build & smoke-test script | `NOT_STARTED` | - | - |
+| `PKG-002` | 1 | Create `scripts/build.py` build & smoke-test script | `DONE` | feat/pkg-002-build-script | 2026-11-30 |
 | `PKG-003` | 1 | Verify frozen `.exe` paths & update packaging docs | `NOT_STARTED` | - | - |
 | `GUI-001` | 2 | Create GUI application entry point (`--gui`) | `NOT_STARTED` | - | - |
 | `GUI-002` | 2 | Implement profile dropdown & bindings viewer | `NOT_STARTED` | - | - |
@@ -72,3 +72,4 @@
 | 2026-11-30 | `CORE-002` | Added pure-Python PyAutoGUI `VALID_KEYS` allowlist, strict JSON root/field type checks, and resolution/camera bounds validation in `config.py`. 49 tests green. |
 | 2026-11-30 | `CORE-003` | Extracted `run_session()` with `stop_event`/`pause_event`/`on_status`, fixed per-gesture tap cooldown in `controller.py`, synced `process_every` with `Stabilizer`. 52 tests green (91% cov), `ruff` clean. |
 | 2026-11-30 | `PKG-001` | Created `GestureDrive.spec` bundling `mediapipe` assets, `profiles/`, and `config/`, updated `.gitignore`, built & smoke-tested `dist/GestureDrive.exe`. |
+| 2026-11-30 | `PKG-002` | Created `scripts/build.py`; verified full clean rebuild (`143.3 MB`) and `--version`, `--list-profiles`, and invalid-profile smoke tests. |

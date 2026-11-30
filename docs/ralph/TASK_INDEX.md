@@ -1,6 +1,6 @@
 # GestureDrive — Ralph Task Index
 
-**Total Tasks:** 36 (`5 DONE`, `31 NOT_STARTED`)  
+**Total Tasks:** 36 (`6 DONE`, `30 NOT_STARTED`)  
 **Phases:** 9 (Phase 0 through Phase 8)
 
 ## Status Legend
@@ -23,7 +23,7 @@
 | `CORE-002` | Harden Settings & Profile schema/key validation | P1 | `DONE` | `AUDIT-000` | [CORE-002.md](TASKS/CORE-002.md) |
 | `CORE-003` | Extract `run_session()` & fix per-binding tap cooldown | P1 | `DONE` | `CORE-001`, `CORE-002` | [CORE-003.md](TASKS/CORE-003.md) |
 | `PKG-001` | Create `GestureDrive.spec` PyInstaller configuration | P1 | `DONE` | `AUDIT-000` | [PKG-001.md](TASKS/PKG-001.md) |
-| `PKG-002` | Create `scripts/build.py` build & smoke-test script | P1 | `NOT_STARTED` | `PKG-001` | [PKG-002.md](TASKS/PKG-002.md) |
+| `PKG-002` | Create `scripts/build.py` build & smoke-test script | P1 | `DONE` | `PKG-001` | [PKG-002.md](TASKS/PKG-002.md) |
 | `PKG-003` | Verify frozen `.exe` paths & update packaging docs | P1 | `NOT_STARTED` | `PKG-002`, `CORE-003` | [PKG-003.md](TASKS/PKG-003.md) |
 
 ## Phase 2: Settings GUI (`FR-14`)

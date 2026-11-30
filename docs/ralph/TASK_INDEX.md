@@ -1,6 +1,6 @@
 # GestureDrive — Ralph Task Index
 
-**Total Tasks:** 36 (`26 DONE`, `10 NOT_STARTED`)  
+**Total Tasks:** 36 (`27 DONE`, `9 NOT_STARTED`)  
 **Phases:** 9 (Phase 0 through Phase 8)
 
 ## Status Legend
@@ -64,7 +64,7 @@
 ## Phase 6: Custom Gesture Recording (`FR-18`)
 | Task ID | Title | Priority | Status | Dependencies | Spec |
 |---|---|---|---|---|---|
-| `REC-001` | Implement landmark normalization, resampling & recording | P2 | `NOT_STARTED` | `GESTURE-001` | [REC-001.md](TASKS/REC-001.md) |
+| `REC-001` | Implement landmark normalization, resampling & recording | P2 | `DONE` | `GESTURE-001` | [REC-001.md](TASKS/REC-001.md) |
 | `REC-002` | Implement DTW/Euclidean matcher & profile integration | P2 | `NOT_STARTED` | `REC-001`, `GESTURE-002` | [REC-002.md](TASKS/REC-002.md) |
 | `REC-003` | Integrate custom gesture GUI manager & add tests | P2 | `NOT_STARTED` | `REC-002`, `GUI-001` | [REC-003.md](TASKS/REC-003.md) |
 

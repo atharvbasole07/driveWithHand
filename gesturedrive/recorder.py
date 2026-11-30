@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import re
+from collections import deque
 from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import datetime, timezone
@@ -196,3 +197,101 @@ class GestureRecorder:
             sequence=np.round(resampled, 6).tolist(),
             created_at=datetime.now(timezone.utc).isoformat(),
         ).validate()
+
+
+def dtw_distance(seq_a: np.ndarray, seq_b: np.ndarray, band: int = 8) -> float:
+    """Compute Sakoe-Chiba banded DTW normalized per frame pair between (T, 21, 3) sequences."""
+    a = np.asarray(seq_a, dtype=float).reshape(len(seq_a), -1)
+    b = np.asarray(seq_b, dtype=float).reshape(len(seq_b), -1)
+    n, m = len(a), len(b)
+    if n == 0 or m == 0:
+        return float("inf")
+    # Pairwise Euclidean frame cost matrix
+    diff = a[:, None, :] - b[None, :, :]
+    cost = np.sqrt(np.mean(diff * diff, axis=2))
+    w = max(band, abs(n - m))
+    dp = np.full((n + 1, m + 1), np.inf, dtype=float)
+    dp[0, 0] = 0.0
+    for i in range(1, n + 1):
+        j_lo = max(1, i - w)
+        j_hi = min(m, i + w)
+        for j in range(j_lo, j_hi + 1):
+            dp[i, j] = cost[i - 1, j - 1] + min(dp[i - 1, j], dp[i, j - 1], dp[i - 1, j - 1])
+    return float(dp[n, m] / max(n, m))
+
+
+class CustomGestureMatcher:
+    """Matches live normalized landmark frames/windows against recorded templates."""
+
+    def __init__(
+        self,
+        templates: Sequence[CustomGestureTemplate] | None = None,
+        threshold: float = 0.45,
+        window_size: int = 30,
+    ) -> None:
+        self.threshold = threshold
+        self.window_size = max(5, window_size)
+        self._buffer: deque[np.ndarray] = deque(maxlen=self.window_size)
+        self._static: list[tuple[str, np.ndarray]] = []
+        self._dynamic: list[tuple[str, np.ndarray]] = []
+        for tpl in templates or ():
+            arr = np.asarray(tpl.sequence, dtype=float)
+            if tpl.kind == "static":
+                self._static.append((tpl.name, arr[0]))
+            else:
+                self._dynamic.append((tpl.name, arr))
+
+    @property
+    def has_templates(self) -> bool:
+        return bool(self._static or self._dynamic)
+
+    @classmethod
+    def from_directory(
+        cls,
+        directory: Path | None = None,
+        threshold: float = 0.45,
+    ) -> CustomGestureMatcher:
+        target = Path(directory) if directory else custom_gestures_dir()
+        if not target.exists():
+            return cls((), threshold=threshold)
+        loaded: list[CustomGestureTemplate] = []
+        for path in sorted(target.glob("*.json")):
+            try:
+                loaded.append(CustomGestureTemplate.load(path))
+            except ConfigError:
+                continue
+        return cls(loaded, threshold=threshold)
+
+    def reset(self) -> None:
+        self._buffer.clear()
+
+    def match(self, lm_list: Sequence[Sequence[float]]) -> tuple[str | None, float]:
+        """Score a live landmark frame and return (template_name_or_None, best_distance)."""
+        if not self.has_templates:
+            return None, float("inf")
+        try:
+            norm = normalize_landmarks(lm_list)
+        except ValueError:
+            return None, float("inf")
+
+        self._buffer.append(norm)
+        best_name: str | None = None
+        best_dist = float("inf")
+
+        for name, ref in self._static:
+            dist = float(np.sqrt(np.mean((norm - ref) ** 2)))
+            if dist < best_dist:
+                best_dist = dist
+                best_name = name
+
+        if self._dynamic and len(self._buffer) >= 5:
+            live_seq = np.asarray(list(self._buffer), dtype=float)
+            for name, ref_seq in self._dynamic:
+                dist = dtw_distance(live_seq, ref_seq)
+                if dist < best_dist:
+                    best_dist = dist
+                    best_name = name
+
+        if best_name is not None and best_dist <= self.threshold:
+            return best_name, best_dist
+        return None, best_dist

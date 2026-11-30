@@ -133,6 +133,12 @@ class Binding:
     hand: str | None = None
 
 
+def _valid_profile_gestures() -> set[str]:
+    custom_dir = ROOT / "config" / "custom_gestures"
+    custom_names = {p.stem for p in custom_dir.glob("*.json")} if custom_dir.exists() else set()
+    return ({g.name for g in Gesture} - {"NONE"}) | custom_names
+
+
 def _normalize_hand(raw_hand: object, gesture: str) -> str | None:
     if raw_hand is None:
         return None
@@ -198,11 +204,11 @@ class Profile:
         description = data.get("description", "")
         if not isinstance(description, str):
             raise ConfigError("Profile 'description' must be a string")
-        valid_gestures = {g.name for g in Gesture}
+        valid_gestures = _valid_profile_gestures()
         bindings: dict[str, Binding] = {}
         hand_bindings: dict[tuple[str, str | None], Binding] = {}
         for gesture, raw_spec in data["bindings"].items():
-            if gesture not in valid_gestures or gesture == "NONE":
+            if gesture not in valid_gestures:
                 raise ConfigError(f"Unknown gesture '{gesture}' in profile")
             specs = raw_spec if isinstance(raw_spec, list) else [raw_spec]
             if not specs:
@@ -219,7 +225,7 @@ class Profile:
         """Validate profile name and all gesture bindings."""
         if not isinstance(self.name, str) or not self.name.strip():
             raise ConfigError("Profile 'name' must be a non-empty string")
-        valid_gestures = {g.name for g in Gesture} - {"NONE"}
+        valid_gestures = _valid_profile_gestures()
         entries = list(self._hand_bindings.items()) if self._hand_bindings else [
             ((g, b.hand), b) for g, b in self.bindings.items()
         ]

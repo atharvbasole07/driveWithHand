@@ -26,6 +26,7 @@ from .gestures import (
     classify_hands,
     resolve_hand_role,
 )
+from .recorder import CustomGestureMatcher
 
 log = logging.getLogger("gesturedrive")
 
@@ -46,6 +47,10 @@ def parse_args(argv=None) -> argparse.Namespace:
     return p.parse_args(argv)
 
 
+def _gesture_label(gesture: Gesture | str) -> str:
+    return gesture.name if isinstance(gesture, Gesture) else str(gesture)
+
+
 def draw_hud(
     frame,
     profile,
@@ -57,7 +62,7 @@ def draw_hud(
     status_text: str | None = None,
 ) -> None:
     color = (0, 165, 255) if paused else (0, 255, 0)
-    status = "PAUSED" if paused else (status_text or gesture.name)
+    status = "PAUSED" if paused else (status_text or _gesture_label(gesture))
     cv2.putText(frame, f"{profile.name}: {status}", (10, 30), cv2.FONT_HERSHEY_SIMPLEX, 0.8, color, 2)
     cv2.putText(
         frame,
@@ -100,6 +105,7 @@ def run_session(
     on_status: Callable[[dict[str, Any]], None] | None = None,
     dry_run: bool = False,
     calibration_profile: CalibrationProfile | None = None,
+    custom_matcher: CustomGestureMatcher | None = None,
     camera_factory: Callable[..., Any] | None = None,
     detector_factory: Callable[..., Any] | None = None,
 ) -> int:
@@ -113,6 +119,7 @@ def run_session(
     stabilizer = Stabilizer(settings.stable_frames, settings.no_hand_release_frames)
     multi_stabilizer = MultiHandStabilizer(settings.stable_frames, settings.no_hand_release_frames)
     calibrated = CalibratedClassifier(calibration_profile)
+    matcher = custom_matcher if custom_matcher is not None else CustomGestureMatcher.from_directory()
     detector = det_cls(maxHands=max_hands, detectionCon=settings.detection_confidence)
 
     cam = cam_cls(settings.camera_index, settings.frame_width, settings.frame_height)
@@ -126,10 +133,10 @@ def run_session(
     frame_i = 0
     fps = 0.0
     last_hands: list[Any] = []
-    stable = Gesture.NONE
+    stable: Gesture | str = Gesture.NONE
     hud_status = Gesture.NONE.name
     prev = time.perf_counter()
-    last_logged = Gesture.NONE
+    last_logged: Gesture | str = Gesture.NONE
     last_logged_two = ""
 
     try:
@@ -152,6 +159,7 @@ def run_session(
                 controller.release_all()
                 stabilizer.reset()
                 multi_stabilizer.reset()
+                matcher.reset()
                 stable = Gesture.NONE
                 hud_status = "PAUSED"
             elif processed:
@@ -173,7 +181,8 @@ def run_session(
                     controller.apply(stable_map[HandRole.LEFT], hand_role=HandRole.LEFT)
                     controller.apply(stable_map[HandRole.RIGHT], hand_role=HandRole.RIGHT)
                     hud_status = (
-                        f"L:{stable_map[HandRole.LEFT].name} R:{stable_map[HandRole.RIGHT].name}"
+                        f"L:{_gesture_label(stable_map[HandRole.LEFT])} "
+                        f"R:{_gesture_label(stable_map[HandRole.RIGHT])}"
                     )
                     if hud_status != last_logged_two:
                         log.info("gestures -> %s", hud_status)
@@ -182,14 +191,19 @@ def run_session(
                     if last_hands:
                         hand0 = last_hands[0]
                         lm0 = hand0.get("lmList") if isinstance(hand0, dict) else None
-                        raw = calibrated.classify_hand(detector.fingersUp(hand0), lm0)
+                        raw: Gesture | str = calibrated.classify_hand(detector.fingersUp(hand0), lm0)
+                        if raw == Gesture.NONE and lm0 is not None:
+                            custom_name, _ = matcher.match(lm0)
+                            if custom_name is not None:
+                                raw = custom_name
                     else:
                         raw = Gesture.NONE
+                        matcher.reset()
                     stable = stabilizer.update(raw)
                     controller.apply(stable)
-                    hud_status = stable.name
+                    hud_status = _gesture_label(stable)
                     if stable != last_logged:
-                        log.info("gesture -> %s", stable.name)
+                        log.info("gesture -> %s", hud_status)
                         last_logged = stable
 
             now = time.perf_counter()
@@ -201,7 +215,7 @@ def run_session(
                 on_status,
                 {
                     "paused": paused,
-                    "gesture": hud_status if two_hand else stable.name,
+                    "gesture": hud_status if two_hand else _gesture_label(stable),
                     "fps": fps,
                     "latency_ms": latency_ms,
                 },

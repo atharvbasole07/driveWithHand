@@ -4,3 +4,5 @@ mediapipe==0.10.14
 pyautogui>=0.9.54
 numpy>=1.24
 customtkinter>=5.2
+pystray>=0.19
+Pillow>=10.0

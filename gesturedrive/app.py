@@ -31,6 +31,7 @@ def parse_args(argv=None) -> argparse.Namespace:
     p.add_argument("--no-preview", action="store_true", help="hide the camera window")
     p.add_argument("--list-profiles", action="store_true")
     p.add_argument("--gui", action="store_true", help="launch the desktop settings GUI")
+    p.add_argument("--tray", action="store_true", help="run minimized in the system tray")
     p.add_argument("-v", "--verbose", action="store_true")
     p.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
     return p.parse_args(argv)
@@ -208,6 +209,17 @@ def main(argv=None) -> int:
         from .gui import launch_gui
 
         return launch_gui()
+    if args.tray:
+        try:
+            settings = Settings.load(args.config)
+        except ConfigError as exc:
+            log.error("Config error: %s", exc)
+            return 2
+        if args.camera is not None:
+            settings.camera_index = args.camera
+        from .tray import launch_tray
+
+        return launch_tray(settings=settings, profile_name=args.profile, dry_run=args.dry_run)
     try:
         return run(args)
     except ConfigError as exc:

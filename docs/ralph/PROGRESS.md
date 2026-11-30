@@ -3,7 +3,7 @@
 ## Summary
 - **Current Phase:** Phase 3 (System Tray & Global Hotkeys) — `IN_PROGRESS`
 - **Next Phase:** Phase 4 (Two-Hand Gesture Support)
-- **Progress:** `16 / 36` tasks completed (`44.4%`)
+- **Progress:** `17 / 36` tasks completed (`47.2%`)
 - **Last Updated:** 2026-11-30
 
 ---
@@ -41,7 +41,7 @@
 | `GUI-007` | 2 | Add GUI validation, confirmation & error handling | `DONE` | feat/gui-007-validation-errors | 2026-11-30 |
 | `GUI-008` | 2 | Add headless GUI unit & integration tests | `DONE` | feat/gui-008-gui-tests | 2026-11-30 |
 | `TRAY-001` | 3 | Implement system tray icon & menu (`--tray`) | `DONE` | feat/tray-001-system-tray | 2026-11-30 |
-| `TRAY-002` | 3 | Implement configurable global hotkey toggle | `NOT_STARTED` | - | - |
+| `TRAY-002` | 3 | Implement configurable global hotkey toggle | `DONE` | feat/tray-002-global-hotkey | 2026-11-30 |
 | `TRAY-003` | 3 | Add mocked tray & global hotkey tests | `NOT_STARTED` | - | - |
 | `GESTURE-001` | 4 | Add `HandRole` & dual-hand classification/stabilizers | `NOT_STARTED` | - | - |
 | `GESTURE-002` | 4 | Extend `Profile` / `Binding` schema for `hand` field | `NOT_STARTED` | - | - |
@@ -83,3 +83,4 @@
 | 2026-11-30 | `GUI-007` | Added confirmation dialogs, unsaved-profile-switch guard, camera error prompts, and worker-thread exception surfacing (`69 passed`). |
 | 2026-11-30 | `GUI-008` | Expanded `tests/test_gui.py` to 15 headless tests achieving 95% coverage on `gesturedrive/gui.py` (`72 passed` total, `ruff` clean). |
 | 2026-11-30 | `TRAY-001` | Implemented `gesturedrive/tray.py` (`TrayManager`, Pillow status badges, dynamic profile menu), `--tray` CLI flag, and `pystray`/`Pillow` deps (`73 passed`). |
+| 2026-11-30 | `TRAY-002` | Added `global_hotkey` setting + validation and debounced `HotkeyListener` (`pynput.keyboard.GlobalHotKeys`) integrated into `TrayManager` (`75 passed`). |

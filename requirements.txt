@@ -6,3 +6,4 @@ numpy>=1.24
 customtkinter>=5.2
 pystray>=0.19
 Pillow>=10.0
+pynput>=1.7

@@ -1,0 +1,13 @@
+{
+  "name": "Racing Two-Hand",
+  "description": "Left hand accelerates/brakes; right hand triggers nitro, pause menu, and restart.",
+  "bindings": {
+    "OPEN_PALM": [
+      {"key": "right", "mode": "hold", "hand": "left"},
+      {"key": "space", "mode": "tap", "hand": "right"}
+    ],
+    "FIST": {"key": "left", "mode": "hold", "hand": "left"},
+    "THUMBS_UP": {"key": "esc", "mode": "tap", "hand": "right"},
+    "PEACE": {"key": "r", "mode": "tap", "hand": "right"}
+  }
+}

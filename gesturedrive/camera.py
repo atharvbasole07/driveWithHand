@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 import threading
-from typing import Optional
 
 import cv2
 import numpy as np
@@ -14,7 +13,7 @@ class ThreadedCamera:
         self._cap.set(cv2.CAP_PROP_FRAME_WIDTH, width)
         self._cap.set(cv2.CAP_PROP_FRAME_HEIGHT, height)
         self._cap.set(cv2.CAP_PROP_BUFFERSIZE, 1)
-        self._frame: Optional[np.ndarray] = None
+        self._frame: np.ndarray | None = None
         self._new = threading.Event()
         self._lock = threading.Lock()
         self._running = False
@@ -28,7 +27,7 @@ class ThreadedCamera:
     def alive(self) -> bool:
         return self._running and self._thread.is_alive()
 
-    def start(self) -> "ThreadedCamera":
+    def start(self) -> ThreadedCamera:
         self._running = True
         self._thread.start()
         return self
@@ -43,7 +42,7 @@ class ThreadedCamera:
                 self._frame = frame
             self._new.set()
 
-    def read(self, timeout: float = 1.0) -> Optional[np.ndarray]:
+    def read(self, timeout: float = 1.0) -> np.ndarray | None:
         if not self._new.wait(timeout):
             return None
         with self._lock:
@@ -53,5 +52,6 @@ class ThreadedCamera:
 
     def stop(self) -> None:
         self._running = False
-        self._thread.join(timeout=1.0)
+        if self._thread.is_alive():
+            self._thread.join(timeout=1.0)
         self._cap.release()

@@ -181,3 +181,19 @@ def test_tray_run_and_launch_missing_deps(monkeypatch) -> None:
 
     monkeypatch.setattr(tray_mod, "pystray", None)
     assert tray_mod.launch_tray() == 1
+
+
+def test_tray_build_menu_with_real_pystray() -> None:
+    """Ensure every MenuItem callback signature is accepted by real pystray.MenuItem."""
+    import pystray
+
+    mgr = tray_mod.TrayManager(
+        settings=Settings(),
+        profile_name="hill_climb_racing",
+        dry_run=True,
+        session_runner=lambda *a, **kw: 0,
+        tray_module=pystray,
+        hotkeys_factory=lambda mapping: SimpleNamespace(start=lambda: None, stop=lambda: None),
+    )
+    menu = mgr.build_menu()
+    assert isinstance(menu, pystray.Menu)

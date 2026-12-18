@@ -237,11 +237,13 @@ class TrayManager:
         item_cls = self._tray.MenuItem
 
         def _make_profile_item(pname: str) -> Any:
-            return item_cls(
-                pname,
-                lambda _icon, _item, target=pname: self.switch_profile(target),
-                checked=lambda _item, target=pname: self.profile_name == target,
-            )
+            def _on_select(_icon: Any, _item: Any) -> None:
+                self.switch_profile(pname)
+
+            def _is_checked(_item: Any) -> bool:
+                return self.profile_name == pname
+
+            return item_cls(pname, _on_select, checked=_is_checked)
 
         profile_items = [_make_profile_item(p) for p in list_profiles()]
         return menu_cls(

@@ -2,10 +2,10 @@
 
 | | |
 |---|---|
-| **Version** | 2.0 (Finalized for Ralph Loop Execution) |
-| **Status** | Ready for Human Approval |
+| **Version** | 2.0 (Implemented & Verified) |
+| **Status** | Ready for Checkpoint #7 Release Review |
 | **Owner** | Project Author |
-| **Last Updated** | 2026-11-30 |
+| **Last Updated** | 2026-12-19 |
 
 ---
 
@@ -78,7 +78,7 @@ A lightweight, open-source, CPU-only, profile-driven gesture-to-input desktop la
 ### C.1 Core & CLI Requirements (`FR-001` – `FR-012`)
 
 #### `FR-001` — Threaded Webcam Capture
-- **Priority:** P0 | **Status:** `NEEDS_REVIEW` | **Dependencies:** OpenCV (`cv2.VideoCapture`)
+- **Priority:** P0 | **Status:** `DONE` | **Dependencies:** OpenCV (`cv2.VideoCapture`)
 - **Description:** Capture frames on a background daemon thread (`ThreadedCamera`), keeping only the newest frame and signaling consumers via `threading.Event`.
 - **Acceptance Criteria:** (1) Background thread reads frames continuously; (2) Stale frames overwritten so `read(timeout)` returns newest frame; (3) `opened` and `alive` accurately reflect camera state; (4) `stop()` joins thread and releases capture cleanly.
 - **Testing Requirements:** Unit test `ThreadedCamera` lifecycle, newest-frame replacement, timeout, and failure handling with mocked `cv2.VideoCapture` (`CORE-001`).
@@ -86,7 +86,7 @@ A lightweight, open-source, CPU-only, profile-driven gesture-to-input desktop la
 - **Edge Cases:** Camera index busy/missing (`opened == False`), camera unplugged mid-session (`alive == False`), blocked driver on `stop()`.
 
 #### `FR-002` — Hand & Finger-State Detection
-- **Priority:** P0 | **Status:** `NEEDS_REVIEW` | **Dependencies:** `FR-001`, `cvzone`, `mediapipe==0.10.14`
+- **Priority:** P0 | **Status:** `DONE` | **Dependencies:** `FR-001`, `cvzone`, `mediapipe==0.10.14`
 - **Description:** Detect hand landmarks and 5-element binary finger states `[thumb, index, middle, ring, pinky]` via `cvzone.HandTrackingModule.HandDetector` using configured `detection_confidence` and `flip_handedness`.
 - **Acceptance Criteria:** (1) Mirrors frame before detection when `mirror=True`; (2) Skips detection on non-matching `process_every` frames without corrupting state; (3) Extracts `fingersUp()` list safely.
 - **Testing Requirements:** Mock `HandDetector` in `app.py` session tests (`CORE-001`, `CORE-003`).
@@ -135,14 +135,14 @@ A lightweight, open-source, CPU-only, profile-driven gesture-to-input desktop la
 
 #### `FR-008` — Validated Application Settings
 - **Priority:** P0 | **Status:** `DONE` | **Dependencies:** None
-- **Description:** Load 12 settings from `config/default.json` (or `--config` path) into `Settings` dataclass; fall back to defaults if default path absent; reject unknown settings and invalid ranges with `ConfigError`.
+- **Description:** Load settings from `config/default.json` (or `--config` path) into `Settings` dataclass (12 core settings plus `global_hotkey` and 4 mouse parameters); fall back to defaults if default path absent; reject unknown settings and invalid ranges with `ConfigError`.
 - **Acceptance Criteria:** (1) Unknown keys raise `ConfigError`; (2) `detection_confidence` in `(0, 1]`; (3) Frame counts and `max_hands` `>= 1`; (4) `tap_cooldown_ms >= 0`; (5) Resolution/camera/type validation (`CORE-002`).
 - **Testing Requirements:** Existing `tests/test_config.py` + `CORE-002` type/bounds tests.
 - **Security Considerations:** Rejects unknown config keys; safe JSON parsing only.
 - **Edge Cases:** Missing config file (uses defaults), wrong JSON types (string where int expected), invalid JSON syntax.
 
 #### `FR-009` — Pause, Resume, and Quit Controls
-- **Priority:** P0 | **Status:** `NEEDS_REVIEW` | **Dependencies:** `FR-006`, `FR-010`
+- **Priority:** P0 | **Status:** `DONE` | **Dependencies:** `FR-006`, `FR-010`
 - **Description:** In preview window, `p` toggles pause (resets `Stabilizer`, calls `release_all()`), `q` quits cleanly; `Ctrl+C` exits cleanly everywhere.
 - **Acceptance Criteria:** (1) `p` pauses and releases held keys immediately; (2) `p` again resumes; (3) `q` and `Ctrl+C` exit with code 0 and zero held keys.
 - **Testing Requirements:** Mocked `cv2.waitKey` test in `CORE-001` / `CORE-003`.
@@ -150,7 +150,7 @@ A lightweight, open-source, CPU-only, profile-driven gesture-to-input desktop la
 - **Edge Cases:** `--no-preview` mode disables `cv2.waitKey` (mitigated later by tray/global hotkey in `TRAY-002`).
 
 #### `FR-010` — HUD Overlay
-- **Priority:** P1 | **Status:** `NEEDS_REVIEW` | **Dependencies:** `FR-001`, `FR-003`, `FR-009`
+- **Priority:** P1 | **Status:** `DONE` | **Dependencies:** `FR-001`, `FR-003`, `FR-009`
 - **Description:** `draw_hud()` overlays profile name, `PAUSED` or active `Gesture.name`, rolling FPS, per-frame latency (ms), `DRY RUN` badge, and `q quit | p pause` hint.
 - **Acceptance Criteria:** (1) HUD renders cleanly on 640×480 frame without obscuring hand landmarks; (2) Hidden when `--no-preview` or `show_preview=False`.
 - **Testing Requirements:** Unit test `draw_hud()` with numpy array / mocked `cv2.putText` (`CORE-001`).
@@ -166,8 +166,8 @@ A lightweight, open-source, CPU-only, profile-driven gesture-to-input desktop la
 - **Edge Cases:** Combined with `--verbose` and `--no-preview`.
 
 #### `FR-012` — CLI Options
-- **Priority:** P1 | **Status:** `NEEDS_REVIEW` | **Dependencies:** `FR-007`, `FR-008`, `FR-011`
-- **Description:** `argparse` CLI supporting `-p/--profile`, `-c/--config`, `--camera`, `--dry-run`, `--no-preview`, `--list-profiles`, `-v/--verbose`, `--version`.
+- **Priority:** P1 | **Status:** `DONE` | **Dependencies:** `FR-007`, `FR-008`, `FR-011`
+- **Description:** `argparse` CLI supporting `-p/--profile`, `-c/--config`, `--camera`, `--dry-run`, `--no-preview`, `--calibration`, `--list-profiles`, `--gui`, `--tray`, `-v/--verbose`, `--version`.
 - **Acceptance Criteria:** (1) `--list-profiles` prints profiles and exits 0; (2) `--camera` and `--no-preview` override settings; (3) `ConfigError` logs message and returns exit code 2.
 - **Testing Requirements:** Unit tests for `parse_args()` and `main()` (`CORE-001`).
 - **Security Considerations:** CLI path arguments passed to safe JSON loader only.
@@ -178,7 +178,7 @@ A lightweight, open-source, CPU-only, profile-driven gesture-to-input desktop la
 ### C.2 Core Hardening & Packaging Requirements (`CORE-*`, `FR-013`)
 
 #### `CORE-001` — Core Verification Tests (CLI, HUD, Camera, DryRun)
-- **Priority:** P1 | **Status:** `NOT_STARTED` | **Dependencies:** `FR-001..012`
+- **Priority:** P1 | **Status:** `DONE` | **Dependencies:** `FR-001..012`
 - **Description:** Close `NEEDS_REVIEW` gaps by adding unit tests (with mocked `cv2`) for `parse_args()`, `main()`, `draw_hud()`, `ThreadedCamera`, and `DryRunBackend`.
 - **Acceptance Criteria:** `tests/test_camera.py` and `tests/test_app.py` pass without webcam/display hardware; `DryRunBackend` tested in `tests/test_controller.py`.
 - **Testing Requirements:** Automated `pytest` suite passes cleanly; `tests/__init__.py` and `tests/conftest.py` created.
@@ -186,7 +186,7 @@ A lightweight, open-source, CPU-only, profile-driven gesture-to-input desktop la
 - **Edge Cases:** Mocked camera disconnect, `ConfigError` exit code 2, `--list-profiles`.
 
 #### `CORE-002` — Config & Key-Name Validation Hardening
-- **Priority:** P1 | **Status:** `NOT_STARTED` | **Dependencies:** `FR-007`, `FR-008`
+- **Priority:** P1 | **Status:** `DONE` | **Dependencies:** `FR-007`, `FR-008`
 - **Description:** Validate `frame_width > 0`, `frame_height > 0`, `camera_index >= 0`, JSON dict/field types (`ConfigError` on bad types), and validate profile `Binding.key` against a pure-Python valid PyAutoGUI key-name set (no `pyautogui` import).
 - **Acceptance Criteria:** Invalid types, negative dimensions/camera index, and unknown key names raise `ConfigError`; `config.py` retains zero OpenCV/PyAutoGUI imports.
 - **Testing Requirements:** Unit tests in `tests/test_config.py` covering every invalid case.
@@ -194,7 +194,7 @@ A lightweight, open-source, CPU-only, profile-driven gesture-to-input desktop la
 - **Edge Cases:** Case sensitivity of key names, numeric/punctuation keys (`0`-`9`, `space`, `f1`-`f12`, `esc`), non-dict JSON root (`[]`).
 
 #### `CORE-003` — Session Runner Refactor & Tap Cooldown Fix
-- **Priority:** P1 | **Status:** `NOT_STARTED` | **Dependencies:** `CORE-001`, `CORE-002`
+- **Priority:** P1 | **Status:** `DONE` | **Dependencies:** `CORE-001`, `CORE-002`
 - **Description:** Extract reusable `run_session(settings, profile, backend, stop_event, pause_event, on_status)` from `app.run()` for CLI/GUI/Tray reuse; fix `KeyController` to track tap cooldown per binding; ensure `Stabilizer` only advances on processed frames when `process_every > 1`.
 - **Acceptance Criteria:** Existing CLI behavior identical; `stop_event` stops session cleanly and releases keys; rapid switching between two tap gestures respects independent cooldowns.
 - **Testing Requirements:** Unit tests for per-binding cooldown, `process_every=2` stabilizer behavior, and `run_session()` stop/pause events.
@@ -202,7 +202,7 @@ A lightweight, open-source, CPU-only, profile-driven gesture-to-input desktop la
 - **Edge Cases:** Concurrent `stop_event` and camera read timeout, `pause_event` toggled mid-hold.
 
 #### `FR-013` (`PKG-001`..`PKG-003`) — Windows PyInstaller Packaging
-- **Priority:** P1 | **Status:** `PARTIAL` | **Dependencies:** `CORE-001..003`
+- **Priority:** P1 | **Status:** `DONE` | **Dependencies:** `CORE-001..003`
 - **Description:** Provide version-controlled `GestureDrive.spec` (`--onefile`, MediaPipe data collection, `profiles/` and `config/` bundled), `scripts/build.py` automation + smoke tests, and verified documentation.
 - **Acceptance Criteria:** `python scripts/build.py` builds `dist/GestureDrive.exe` and passes `--version` and `--list-profiles` smoke tests.
 - **Testing Requirements:** Automated smoke tests in `scripts/build.py` plus manual `--dry-run` verification on Windows.
@@ -215,14 +215,14 @@ A lightweight, open-source, CPU-only, profile-driven gesture-to-input desktop la
 
 | ID | Feature Name | Description | Priority | Status | Dependencies | Acceptance Criteria | Testing Requirements | Security Considerations | Edge Cases |
 |---|---|---|---|---|---|---|---|---|---|
-| **GUI-001** | GUI Entry Point | Create `gesturedrive/gui.py` (`GestureDriveGUI(CTk)`) with dark theme, sidebar + content layout, status bar, and `--gui` CLI flag. | P2 | `NOT_STARTED` | `FR-012` | `python -m gesturedrive --gui` opens responsive 800×600 window; CLI mode unchanged; no module-level OpenCV import. | Unit test `--gui` arg parsing and mocked `GestureDriveGUI` init. | Friendly error if `customtkinter` missing; no network calls. | Headless env without display; missing `customtkinter`. |
-| **GUI-002** | Profile Dropdown | Add profile selector `CTkComboBox` in sidebar using `list_profiles()` + `Profile.load()`, showing description and bindings table. | P2 | `NOT_STARTED` | `GUI-001`, `FR-007` | Lists all profiles; defaults to `hill_climb_racing`; updates bindings panel on change; corrupt profile shows error message. | Unit tests with fixture profiles and corrupt JSON. | Uses validated `Profile.load()`. | Empty `profiles/` dir; file deleted after startup. |
-| **GUI-003** | Config Load & Save | Load `Settings.load()` into GUI state; support Save to `config/default.json` and Reset to Defaults with confirmation. | P2 | `NOT_STARTED` | `GUI-001`, `CORE-002` | Loads current config; saves indented valid JSON; Reset restores `Settings()` defaults. | Unit tests for roundtrip JSON save/load/reset. | Validates via `Settings.validate()` before write. | Read-only config file; missing `config/` dir. |
-| **GUI-004** | Settings Sliders & Switches | Provide sliders/entries/switches for all 12 `Settings` fields with live value labels. | P2 | `NOT_STARTED` | `GUI-003` | All 12 settings editable within valid ranges; live labels update smoothly. | Unit tests verifying widget-to-`Settings` mapping for all 12 fields. | Bounded widget ranges match `Settings.validate()`. | Non-numeric entry text; window resize/scrolling. |
-| **GUI-005** | Key Remapping UI | Display all gestures with bound key & `hold`/`tap` toggle; click-to-capture key dialog; Save/Revert profile JSON. | P2 | `NOT_STARTED` | `GUI-002`, `CORE-002` | Captures tkinter `<Key>` event, maps to PyAutoGUI key name, validates, saves/reverts profile. | Unit tests for key mapping, validation, save, revert. | Rejects invalid key names; confirms overwrite. | Special keys (`F1`-`F12`, arrows, `Esc`); duplicate key warnings. |
-| **GUI-006** | Engine Start/Stop/Pause | Sidebar Start/Stop/Pause buttons running `run_session()` on background daemon thread with live status bar updates and `WM_DELETE_WINDOW` cleanup. | P2 | `NOT_STARTED` | `GUI-002`, `GUI-004`, `CORE-003` | Start launches engine thread; Stop/Close releases all keys; Pause toggles safely; GUI stays responsive. | Mocked engine lifecycle tests (start, pause, stop, window close). | Guarantees `release_all()` on stop and window close. | Rapid double-click Start; camera disconnect mid-run. |
-| **GUI-007** | GUI Validation & Error Dialogs | Centralize pre-start validation, file I/O error dialogs, camera troubleshooting prompts, and thread exception surfacing. | P2 | `NOT_STARTED` | `GUI-004`, `GUI-005`, `GUI-006` | Zero unhandled exceptions in UI or worker thread; clear dialogs for all failure modes. | Unit tests triggering each validation/I/O/camera error path. | No raw stack traces exposed; safe error logging. | Concurrent clicks during save; locked files. |
-| **GUI-008** | GUI Integration Test Suite | Create `tests/test_gui.py` testing full GUI workflows headlessly via mocks. | P2 | `NOT_STARTED` | `GUI-007` | ≥ 90% coverage of `gui.py`; runs headlessly in `< 10 s`. | `pytest tests/test_gui.py` passes in CI without display. | Mocked backend prevents real keystrokes. | Thread cleanup in mocked tests. |
+| **GUI-001** | GUI Entry Point | Create `gesturedrive/gui.py` (`GestureDriveGUI`) with dark theme, sidebar + content layout, status bar, and `--gui` CLI flag. | P2 | `DONE` | `FR-012` | `python -m gesturedrive --gui` opens responsive 800×600 window; CLI mode unchanged; no module-level OpenCV import. | Unit test `--gui` arg parsing and mocked `GestureDriveGUI` init. | Friendly error if `customtkinter` missing; no network calls. | Headless env without display; missing `customtkinter`. |
+| **GUI-002** | Profile Dropdown | Add profile selector `CTkComboBox` in sidebar using `list_profiles()` + `Profile.load()`, showing description and bindings table. | P2 | `DONE` | `GUI-001`, `FR-007` | Lists all profiles; defaults to `hill_climb_racing`; updates bindings panel on change; corrupt profile shows error message. | Unit tests with fixture profiles and corrupt JSON. | Uses validated `Profile.load()`. | Empty `profiles/` dir; file deleted after startup. |
+| **GUI-003** | Config Load & Save | Load `Settings.load()` into GUI state; support Save to `config/default.json` and Reset to Defaults with confirmation. | P2 | `DONE` | `GUI-001`, `CORE-002` | Loads current config; saves indented valid JSON; Reset restores `Settings()` defaults. | Unit tests for roundtrip JSON save/load/reset. | Validates via `Settings.validate()` before write. | Read-only config file; missing `config/` dir. |
+| **GUI-004** | Settings Sliders & Switches | Provide sliders/entries/switches for all 12 `Settings` fields with live value labels. | P2 | `DONE` | `GUI-003` | All 12 settings editable within valid ranges; live labels update smoothly. | Unit tests verifying widget-to-`Settings` mapping for all 12 fields. | Bounded widget ranges match `Settings.validate()`. | Non-numeric entry text; window resize/scrolling. |
+| **GUI-005** | Key Remapping UI | Display all gestures with bound key & `hold`/`tap` toggle; click-to-capture key dialog; Save/Revert profile JSON. | P2 | `DONE` | `GUI-002`, `CORE-002` | Captures tkinter `<Key>` event, maps to PyAutoGUI key name, validates, saves/reverts profile. | Unit tests for key mapping, validation, save, revert. | Rejects invalid key names; confirms overwrite. | Special keys (`F1`-`F12`, arrows, `Esc`); duplicate key warnings. |
+| **GUI-006** | Engine Start/Stop/Pause | Sidebar Start/Stop/Pause buttons running `run_session()` on background daemon thread with live status bar updates and `WM_DELETE_WINDOW` cleanup. | P2 | `DONE` | `GUI-002`, `GUI-004`, `CORE-003` | Start launches engine thread; Stop/Close releases all keys; Pause toggles safely; GUI stays responsive. | Mocked engine lifecycle tests (start, pause, stop, window close). | Guarantees `release_all()` on stop and window close. | Rapid double-click Start; camera disconnect mid-run. |
+| **GUI-007** | GUI Validation & Error Dialogs | Centralize pre-start validation, file I/O error dialogs, camera troubleshooting prompts, and thread exception surfacing. | P2 | `DONE` | `GUI-004`, `GUI-005`, `GUI-006` | Zero unhandled exceptions in UI or worker thread; clear dialogs for all failure modes. | Unit tests triggering each validation/I/O/camera error path. | No raw stack traces exposed; safe error logging. | Concurrent clicks during save; locked files. |
+| **GUI-008** | GUI Integration Test Suite | Create `tests/test_gui.py` testing full GUI workflows headlessly via mocks. | P2 | `DONE` | `GUI-007` | ≥ 90% coverage of `gui.py`; runs headlessly in `< 10 s`. | `pytest tests/test_gui.py` passes in CI without display. | Mocked backend prevents real keystrokes. | Thread cleanup in mocked tests. |
 
 ---
 
@@ -230,9 +230,9 @@ A lightweight, open-source, CPU-only, profile-driven gesture-to-input desktop la
 
 | ID | Feature Name | Description | Priority | Status | Dependencies | Acceptance Criteria | Testing Requirements | Security Considerations | Edge Cases |
 |---|---|---|---|---|---|---|---|---|---|
-| **TRAY-001** | System Tray Icon & Menu | Create `gesturedrive/tray.py` (`TrayManager` via `pystray` + `Pillow`) with dynamic status icon (green/yellow/red), menu (Start, Stop, Pause/Resume, Profile submenu, Open GUI, Exit), and `--tray` CLI flag. | P2 | `NOT_STARTED` | `GUI-006` | `--tray` launches minimized; menu actions control engine & switch profiles; Exit releases all keys and removes icon. | Unit tests mocking `pystray` for menu structure, icon states, callbacks. | Exit always invokes `release_all()`. | Headless Linux without tray support; OS sleep/wake. |
-| **TRAY-002** | Global Hotkey Toggle | Register configurable global hotkey (`global_hotkey` setting, default `"<ctrl>+<shift>+g"`) via `pynput.keyboard.GlobalHotKeys` to toggle pause/resume from any app. | P2 | `NOT_STARTED` | `TRAY-001`, `CORE-002` | Global shortcut toggles engine pause state regardless of focused window; cleaned up on exit. | Unit tests mocking `pynput` for parsing, callback, error handling, cleanup. | Catches hook failures gracefully; no keylogging stored. | Hotkey conflict with other apps; invalid hotkey string; UAC restrictions. |
-| **TRAY-003** | Tray & Hotkey Test Suite | Create `tests/test_tray.py` covering menu, state transitions, hotkey parsing/cleanup. | P2 | `NOT_STARTED` | `TRAY-002` | ≥ 85% coverage of `tray.py`; runs without display or keyboard hooks. | `pytest tests/test_tray.py` passes headlessly. | No real OS hooks installed during tests. | Background thread teardown. |
+| **TRAY-001** | System Tray Icon & Menu | Create `gesturedrive/tray.py` (`TrayManager` via `pystray` + `Pillow`) with dynamic status icon (green/yellow/red), menu (Start, Stop, Pause/Resume, Profile submenu, Open GUI, Exit), and `--tray` CLI flag. | P2 | `DONE` | `GUI-006` | `--tray` launches minimized; menu actions control engine & switch profiles; Exit releases all keys and removes icon. | Unit tests mocking `pystray` for menu structure, icon states, callbacks. | Exit always invokes `release_all()`. | Headless Linux without tray support; OS sleep/wake. |
+| **TRAY-002** | Global Hotkey Toggle | Register configurable global hotkey (`global_hotkey` setting, default `"<ctrl>+<shift>+g"`) via `pynput.keyboard.GlobalHotKeys` to toggle pause/resume from any app. | P2 | `DONE` | `TRAY-001`, `CORE-002` | Global shortcut toggles engine pause state regardless of focused window; cleaned up on exit. | Unit tests mocking `pynput` for parsing, callback, error handling, cleanup. | Catches hook failures gracefully; no keylogging stored. | Hotkey conflict with other apps; invalid hotkey string; UAC restrictions. |
+| **TRAY-003** | Tray & Hotkey Test Suite | Create `tests/test_tray.py` covering menu, state transitions, hotkey parsing/cleanup. | P2 | `DONE` | `TRAY-002` | ≥ 85% coverage of `tray.py`; runs without display or keyboard hooks. | `pytest tests/test_tray.py` passes headlessly. | No real OS hooks installed during tests. | Background thread teardown. |
 
 ---
 
@@ -240,11 +240,11 @@ A lightweight, open-source, CPU-only, profile-driven gesture-to-input desktop la
 
 | ID | Feature Name | Description | Priority | Status | Dependencies | Acceptance Criteria | Testing Requirements | Security Considerations | Edge Cases |
 |---|---|---|---|---|---|---|---|---|---|
-| **GESTURE-001** | `HandRole` & Dual-Hand Detection | Add `HandRole` (`LEFT`, `RIGHT`) and `HandState` in `gestures.py`; classify up to 2 hands using cvzone handedness (accounting for `mirror` / `flip_handedness`) with independent per-hand `Stabilizer`. | P2 | `NOT_STARTED` | `CORE-003` | Detects and stabilizes 0, 1, or 2 hands independently; single-hand behavior unchanged. | Unit tests in `test_gestures.py` for 0/1/2 hands, mirror flip, independent debounce. | Pure logic in `gestures.py`; no OpenCV imports. | Two hands classified as same side; hands crossing; one hand leaves frame. |
-| **GESTURE-002** | Two-Hand Profile Schema | Add optional `hand: Optional[str]` (`"left"`, `"right"`, `None`) to `Binding` in `config.py`; add `profiles/racing_two_hand.json`. | P2 | `NOT_STARTED` | `GESTURE-001`, `CORE-002` | Single-hand profiles without `"hand"` load identically; invalid `"hand"` raises `ConfigError`. | Unit tests in `test_config.py` for valid/invalid `"hand"` and backward compatibility. | Schema allowlist rejects unknown `"hand"` values. | Same gesture bound to both hands with different keys; mixed bindings. |
-| **GESTURE-003** | Per-Hand `KeyController` Routing | Track `_active` and `_held` per `HandRole` in `KeyController`; `apply(gesture, hand_role=None)` and `release_hand(hand_role)`. | P2 | `NOT_STARTED` | `GESTURE-001`, `GESTURE-002`, `CORE-003` | Two hands hold different keys simultaneously; releasing one hand preserves the other's held key; `release_all()` frees both. | Unit tests in `test_controller.py` for dual holds, selective release, single-hand compat. | Prevents cross-hand key collisions/leaks. | Both hands trigger same key; rapid hand swap. |
-| **GESTURE-004** | Two-Hand Main Loop Integration | Auto-enable `max_hands=2` when a two-hand profile is loaded; update `run_session()` and `draw_hud()` to process and display `L:` and `R:` states. | P2 | `NOT_STARTED` | `GESTURE-003` | Two-hand profile works end-to-end; single-hand profiles stay `max_hands=1` unless configured otherwise. | Mocked pipeline test for dual-hand frames and HUD rendering. | Pause and exit call `release_all()` across all hands. | Only 1 hand visible in two-hand profile; FPS impact ≥ 15 FPS. |
-| **GESTURE-005** | Two-Hand Comprehensive Tests | Add `tests/test_two_hand.py` verifying end-to-end dual-hand flows and single-hand regression parity. | P2 | `NOT_STARTED` | `GESTURE-004` | ≥ 85% coverage of two-hand code; zero single-hand regressions. | `pytest` passes all new and existing tests. | Uses fake backend only. | Hand disappearance + simultaneous tap/hold mix. |
+| **GESTURE-001** | `HandRole` & Dual-Hand Detection | Add `HandRole` (`LEFT`, `RIGHT`) and `HandState` in `gestures.py`; classify up to 2 hands using cvzone handedness (accounting for `mirror` / `flip_handedness`) with independent per-hand `Stabilizer`. | P2 | `DONE` | `CORE-003` | Detects and stabilizes 0, 1, or 2 hands independently; single-hand behavior unchanged. | Unit tests in `test_gestures.py` for 0/1/2 hands, mirror flip, independent debounce. | Pure logic in `gestures.py`; no OpenCV imports. | Two hands classified as same side; hands crossing; one hand leaves frame. |
+| **GESTURE-002** | Two-Hand Profile Schema | Add optional `hand: Optional[str]` (`"left"`, `"right"`, `None`) to `Binding` in `config.py`; add `profiles/racing_two_hand.json`. | P2 | `DONE` | `GESTURE-001`, `CORE-002` | Single-hand profiles without `"hand"` load identically; invalid `"hand"` raises `ConfigError`. | Unit tests in `test_config.py` for valid/invalid `"hand"` and backward compatibility. | Schema allowlist rejects unknown `"hand"` values. | Same gesture bound to both hands with different keys; mixed bindings. |
+| **GESTURE-003** | Per-Hand `KeyController` Routing | Track `_active` and `_held` per `HandRole` in `KeyController`; `apply(gesture, hand_role=None)` and `release_hand(hand_role)`. | P2 | `DONE` | `GESTURE-001`, `GESTURE-002`, `CORE-003` | Two hands hold different keys simultaneously; releasing one hand preserves the other's held key; `release_all()` frees both. | Unit tests in `test_controller.py` for dual holds, selective release, single-hand compat. | Prevents cross-hand key collisions/leaks. | Both hands trigger same key; rapid hand swap. |
+| **GESTURE-004** | Two-Hand Main Loop Integration | Auto-enable `max_hands=2` when a two-hand profile is loaded; update `run_session()` and `draw_hud()` to process and display `L:` and `R:` states. | P2 | `DONE` | `GESTURE-003` | Two-hand profile works end-to-end; single-hand profiles stay `max_hands=1` unless configured otherwise. | Mocked pipeline test for dual-hand frames and HUD rendering. | Pause and exit call `release_all()` across all hands. | Only 1 hand visible in two-hand profile; FPS impact ≥ 15 FPS. |
+| **GESTURE-005** | Two-Hand Comprehensive Tests | Add `tests/test_two_hand.py` verifying end-to-end dual-hand flows and single-hand regression parity. | P2 | `DONE` | `GESTURE-004` | ≥ 85% coverage of two-hand code; zero single-hand regressions. | `pytest` passes all new and existing tests. | Uses fake backend only. | Hand disappearance + simultaneous tap/hold mix. |
 
 ---
 
@@ -252,9 +252,9 @@ A lightweight, open-source, CPU-only, profile-driven gesture-to-input desktop la
 
 | ID | Feature Name | Description | Priority | Status | Dependencies | Acceptance Criteria | Testing Requirements | Security Considerations | Edge Cases |
 |---|---|---|---|---|---|---|---|---|---|
-| **CAL-001** | Calibration Data Collection | Create `gesturedrive/calibration.py` (`CalibrationWizard`) extracting normalized landmark distance ratios/angles over N frames per gesture and saving stats to JSON (`config/calibration.json`). | P2 | `NOT_STARTED` | `GESTURE-001` | Captures samples for all 5 gestures, computes mean/std, saves and loads JSON cleanly. | Unit tests for feature extraction, normalization, stats, and JSON roundtrip. | Stores numerical landmark ratios only (no raw images). | Hand moves/lost during capture; varying hand sizes. |
-| **CAL-002** | Calibrated Classifier | Add `CalibratedClassifier` using saved thresholds/centroids with seamless fallback to `classify()`, plus `--calibration` CLI flag. | P2 | `NOT_STARTED` | `CAL-001` | Uses personalized thresholds when calibrated; falls back cleanly to standard `classify()` when absent/invalid. | Unit tests for calibrated match, fallback, and corrupt calibration file handling. | Rejects malformed calibration JSON safely. | Different hand side vs calibrated hand; camera distance shift. |
-| **CAL-003** | Calibration Wizard GUI & Tests | Add "Calibrate" wizard dialog in `gui.py` with step prompts & progress bar, plus `tests/test_calibration.py`. | P2 | `NOT_STARTED` | `CAL-002`, `GUI-001` | Wizard runs end-to-end in GUI and saves calibration; `test_calibration.py` covers ≥ 85% of module. | `pytest tests/test_calibration.py` passes headlessly. | No images written to disk. | User cancels mid-calibration; camera missing. |
+| **CAL-001** | Calibration Data Collection | Create `gesturedrive/calibration.py` (`CalibrationSession`, `CalibrationProfile`) extracting normalized landmark distance ratios/angles over N frames per gesture and saving stats to JSON (`config/calibration.json`). | P2 | `DONE` | `GESTURE-001` | Captures samples for all 5 gestures, computes mean/std, saves and loads JSON cleanly. | Unit tests for feature extraction, normalization, stats, and JSON roundtrip. | Stores numerical landmark ratios only (no raw images). | Hand moves/lost during capture; varying hand sizes. |
+| **CAL-002** | Calibrated Classifier | Add `CalibratedClassifier` using saved thresholds/centroids with seamless fallback to `classify()`, plus `--calibration` CLI flag. | P2 | `DONE` | `CAL-001` | Uses personalized thresholds when calibrated; falls back cleanly to standard `classify()` when absent/invalid. | Unit tests for calibrated match, fallback, and corrupt calibration file handling. | Rejects malformed calibration JSON safely. | Different hand side vs calibrated hand; camera distance shift. |
+| **CAL-003** | Calibration Wizard GUI & Tests | Add "Calibrate" wizard dialog in `gui.py` with step prompts & progress bar, plus `tests/test_calibration.py`. | P2 | `DONE` | `CAL-002`, `GUI-001` | Wizard runs end-to-end in GUI and saves calibration; `test_calibration.py` covers ≥ 85% of module. | `pytest tests/test_calibration.py` passes headlessly. | No images written to disk. | User cancels mid-calibration; camera missing. |
 
 ---
 
@@ -262,9 +262,9 @@ A lightweight, open-source, CPU-only, profile-driven gesture-to-input desktop la
 
 | ID | Feature Name | Description | Priority | Status | Dependencies | Acceptance Criteria | Testing Requirements | Security Considerations | Edge Cases |
 |---|---|---|---|---|---|---|---|---|---|
-| **REC-001** | Landmark Sequence Recording | Create `gesturedrive/recorder.py` (`GestureRecorder`) capturing 21×3 landmarks, wrist-origin + scale normalizing, resampling to fixed frame count, and saving templates to `config/custom_gestures/<name>.json`. | P2 | `NOT_STARTED` | `GESTURE-001` | Captures static and dynamic templates, normalizes translation/scale, saves/loads valid JSON. | Unit tests for normalization, resampling, state machine, JSON roundtrip. | Strict safe filename sanitization for `<name>`. | Hand lost mid-recording; very short capture; path traversal in gesture name. |
-| **REC-002** | Custom Gesture Matching (DTW) | Add pure-NumPy DTW (dynamic) and Euclidean (static) `CustomGestureMatcher` checked only when built-in `classify()` returns `NONE`; allow custom gesture names in profiles. | P2 | `NOT_STARTED` | `REC-001`, `GESTURE-002` | Built-in gestures take priority; custom templates match below threshold and bind in profiles. | Unit tests for DTW accuracy, threshold rejection, profile binding integration. | Unknown/unrecorded gesture names rejected on profile load unless template exists. | Similar templates; fast vs slow gesture speed; added latency < 20 ms. |
-| **REC-003** | Custom Gesture GUI & Tests | Add Custom Gestures panel in `gui.py` (Record, Test, Delete templates) and `tests/test_recorder.py`. | P2 | `NOT_STARTED` | `REC-002`, `GUI-001` | Record/Test/Delete work in GUI; `test_recorder.py` passes with ≥ 85% coverage. | `pytest tests/test_recorder.py` passes headlessly. | Safe file deletion limited to `custom_gestures/` dir. | Duplicate name overwrite; empty template list. |
+| **REC-001** | Landmark Sequence Recording | Create `gesturedrive/recorder.py` (`GestureRecorder`) capturing 21×3 landmarks, wrist-origin + scale normalizing, resampling to fixed frame count, and saving templates to `config/custom_gestures/<name>.json`. | P2 | `DONE` | `GESTURE-001` | Captures static and dynamic templates, normalizes translation/scale, saves/loads valid JSON. | Unit tests for normalization, resampling, state machine, JSON roundtrip. | Strict safe filename sanitization for `<name>`. | Hand lost mid-recording; very short capture; path traversal in gesture name. |
+| **REC-002** | Custom Gesture Matching (DTW) | Add pure-NumPy DTW (dynamic) and Euclidean (static) `CustomGestureMatcher` checked only when built-in `classify()` returns `NONE`; allow custom gesture names in profiles. | P2 | `DONE` | `REC-001`, `GESTURE-002` | Built-in gestures take priority; custom templates match below threshold and bind in profiles. | Unit tests for DTW accuracy, threshold rejection, profile binding integration. | Unknown/unrecorded gesture names rejected on profile load unless template exists. | Similar templates; fast vs slow gesture speed; added latency < 20 ms. |
+| **REC-003** | Custom Gesture GUI & Tests | Add Custom Gestures panel in `gui.py` (Record, Test, Delete templates) and `tests/test_recorder.py`. | P2 | `DONE` | `REC-002`, `GUI-001` | Record/Test/Delete work in GUI; `test_recorder.py` passes with ≥ 85% coverage. | `pytest tests/test_recorder.py` passes headlessly. | Safe file deletion limited to `custom_gestures/` dir. | Duplicate name overwrite; empty template list. |
 
 ---
 
@@ -272,10 +272,10 @@ A lightweight, open-source, CPU-only, profile-driven gesture-to-input desktop la
 
 | ID | Feature Name | Description | Priority | Status | Dependencies | Acceptance Criteria | Testing Requirements | Security Considerations | Edge Cases |
 |---|---|---|---|---|---|---|---|---|---|
-| **MOUSE-001** | `MouseBackend` Protocol | Create `gesturedrive/mouse.py` with `MouseBackend` protocol (`move_to`, `click`, `right_click`, `mouse_down`, `mouse_up`, `scroll`), `PyAutoGUIMouseBackend`, and `DryRunMouseBackend`. | P2 | `NOT_STARTED` | `CORE-003` | Protocol defined; PyAutoGUI backend clamps to screen bounds; DryRun logs events without moving cursor. | Unit tests for `DryRunMouseBackend` and bounds clamping. | `--dry-run` prevents cursor movement. | Multi-monitor coordinates; screen edges. |
-| **MOUSE-002** | Finger-to-Cursor Mapping | Add `MouseController` mapping index tip (landmark #8) to screen coordinates with active box padding, dead zone, sensitivity, and EMA smoothing. | P2 | `NOT_STARTED` | `MOUSE-001` | Smooth jitter-free cursor movement matching frame mirroring; configurable smoothing & sensitivity. | Unit tests for coordinate transform, EMA smoothing, dead zone, edge clamping. | Pure math; zero OpenCV imports in `mouse.py`. | Hand near frame edge; rapid movement lag. |
-| **MOUSE-003** | Pinch Click & Drag Detection | Detect palm-normalized thumb-index (4–8) pinch: quick pinch = left click, sustained pinch = drag (`mouse_down`/`mouse_up`), thumb-middle (4–12) = right click, with debounce. | P2 | `NOT_STARTED` | `MOUSE-002` | Left click, drag start/end, and right click fire reliably with configurable thresholds; drag released on hand loss/pause. | Unit tests for normalized distance, pinch state machine, drag release on loss. | Must release `mouse_up` on pause/exit/hand loss (no stuck mouse button). | Hand rotation; rapid pinch-release; finger occlusion. |
-| **MOUSE-004** | Mouse Profile & Integration | Add `"mode": "keyboard" | "mouse"` to `Profile`, mouse settings to `Settings`, `profiles/mouse_control.json`, app-loop wiring, and `tests/test_mouse.py`. | P2 | `NOT_STARTED` | `MOUSE-003`, `CORE-002` | `mouse_control.json` activates mouse mode; keyboard profiles unchanged; `test_mouse.py` passes ≥ 85% coverage. | Mode validated in `Profile.load()`. | Switching between mouse and keyboard profiles cleanly. |
+| **MOUSE-001** | `MouseBackend` Protocol | Create `gesturedrive/mouse.py` with `MouseBackend` protocol (`move_to`, `click`, `right_click`, `mouse_down`, `mouse_up`, `scroll`), `PyAutoGUIMouseBackend`, and `DryRunMouseBackend`. | P2 | `DONE` | `CORE-003` | Protocol defined; PyAutoGUI backend clamps to screen bounds; DryRun logs events without moving cursor. | Unit tests for `DryRunMouseBackend` and bounds clamping. | `--dry-run` prevents cursor movement. | Multi-monitor coordinates; screen edges. |
+| **MOUSE-002** | Finger-to-Cursor Mapping | Add `MouseController` mapping index tip (landmark #8) to screen coordinates with active box padding, dead zone, sensitivity, and EMA smoothing. | P2 | `DONE` | `MOUSE-001` | Smooth jitter-free cursor movement matching frame mirroring; configurable smoothing & sensitivity. | Unit tests for coordinate transform, EMA smoothing, dead zone, edge clamping. | Pure math; zero OpenCV imports in `mouse.py`. | Hand near frame edge; rapid movement lag. |
+| **MOUSE-003** | Pinch Click & Drag Detection | Detect palm-normalized thumb-index (4–8) pinch: quick pinch = left click, sustained pinch = drag (`mouse_down`/`mouse_up`), thumb-middle (4–12) = right click, with debounce. | P2 | `DONE` | `MOUSE-002` | Left click, drag start/end, and right click fire reliably with configurable thresholds; drag released on hand loss/pause. | Unit tests for normalized distance, pinch state machine, drag release on loss. | Must release `mouse_up` on pause/exit/hand loss (no stuck mouse button). | Hand rotation; rapid pinch-release; finger occlusion. |
+| **MOUSE-004** | Mouse Profile & Integration | Add `"mode": "keyboard" | "mouse"` to `Profile`, mouse settings to `Settings`, `profiles/mouse_control.json`, app-loop wiring, and `tests/test_mouse.py`. | P2 | `DONE` | `MOUSE-003`, `CORE-002` | `mouse_control.json` activates mouse mode; keyboard profiles unchanged; `test_mouse.py` passes ≥ 85% coverage. | Mode validated in `Profile.load()`. | Switching between mouse and keyboard profiles cleanly. |
 
 ---
 
@@ -299,44 +299,35 @@ A lightweight, open-source, CPU-only, profile-driven gesture-to-input desktop la
 
 *(See [`docs/ARCHITECTURE.md`](ARCHITECTURE.md) for full details.)*
 
-- **Existing Core:** `ThreadedCamera` (daemon capture thread) → main thread (`HandDetector` → `classify()` → `Stabilizer` → `KeyController` → `KeyBackend` + OpenCV HUD).
-- **Proposed Additions:**
-  - `app.py` refactored to expose `run_session()` for CLI, `gui.py` (CustomTkinter), and `tray.py` (`pystray` + `pynput`).
-  - `gestures.py` / `config.py` / `controller.py` extended backward-compatibly for `HandRole`, per-hand bindings, and per-binding tap cooldowns.
-  - Additive pure-logic modules: `calibration.py`, `recorder.py`, `mouse.py` (all free of OpenCV imports).
+- **Core Pipeline:** `ThreadedCamera` (daemon capture thread) → `run_session()` (`HandDetector` → `CalibratedClassifier` / `CustomGestureMatcher` / `classify_hands()` → `Stabilizer` / `MultiHandStabilizer` → `KeyController` → `KeyBackend`, or `MouseController` → `MouseBackend`, plus optional OpenCV HUD).
+- **UI & Background Control:** `app.py` exposes `run_session()` for CLI, `gui.py` (CustomTkinter), and `tray.py` (`pystray` + `pynput`).
+- **Two-Hand & Pure-Logic Extensions:** `gestures.py` / `config.py` / `controller.py` support `HandRole`, per-hand bindings with shared-key refcounting, and per-binding tap cooldowns; `calibration.py`, `recorder.py`, and `mouse.py` are free of OpenCV imports.
 - **No unnecessary frameworks:** Uses standard library (`threading`, `dataclasses`, `json`, `argparse`, `logging`), existing CV stack (`opencv-python`, `cvzone`, `mediapipe==0.10.14`, `numpy`), `pyautogui`, plus minimal focused libraries only where required (`customtkinter`, `pystray`, `Pillow`, `pynput`).
 
 ---
 
 ## F. Repository Structure
 
-### Existing (`GestureDrive/`)
-- `gesturedrive/`: `__init__.py`, `__main__.py`, `app.py`, `camera.py`, `config.py`, `controller.py`, `gestures.py`
-- `config/default.json`
-- `profiles/`: `hill_climb_racing.json`, `slideshow.json`
-- `tests/`: `test_config.py`, `test_controller.py`, `test_gestures.py`
-- `docs/`: `PRD.md`, `ARCHITECTURE.md`, `DEVELOPMENT_GUIDE.md`
-- Root: `run.py`, `pyproject.toml`, `requirements.txt`, `requirements-dev.txt`, `README.md`, `.gitignore`
-
-### Planned Additions
-- `GestureDrive.spec`, `scripts/build.py` (`PKG-001..002`)
-- `gesturedrive/`: `gui.py`, `tray.py`, `calibration.py`, `recorder.py`, `mouse.py`
-- `profiles/`: `racing_two_hand.json`, `mouse_control.json`
-- `tests/`: `__init__.py`, `conftest.py`, `test_app.py`, `test_camera.py`, `test_gui.py`, `test_tray.py`, `test_two_hand.py`, `test_calibration.py`, `test_recorder.py`, `test_mouse.py`, `test_integration.py`
-- `docs/ralph/`: `IMPLEMENTATION_AUDIT.md`, `TASK_INDEX.md`, `DEPENDENCY_GRAPH.md`, `EXECUTION_PLAN.md`, `PROGRESS.md`, `TASKS/*.md`
+### Implemented (`GestureDrive/`)
+- `gesturedrive/`: `__init__.py`, `__main__.py`, `app.py`, `calibration.py`, `camera.py`, `config.py`, `controller.py`, `gestures.py`, `gui.py`, `mouse.py`, `recorder.py`, `tray.py`
+- `config/`: `default.json` (plus runtime `calibration.json` and `custom_gestures/*.json`)
+- `profiles/`: `hill_climb_racing.json`, `slideshow.json`, `racing_two_hand.json`, `mouse_control.json`
+- `tests/`: `__init__.py`, `conftest.py`, `test_app.py`, `test_calibration.py`, `test_camera.py`, `test_config.py`, `test_controller.py`, `test_gestures.py`, `test_gui.py`, `test_integration.py`, `test_mouse.py`, `test_recorder.py`, `test_tray.py`, `test_two_hand.py`
+- `docs/`: `PRD.md`, `ARCHITECTURE.md`, `DEVELOPMENT_GUIDE.md`, `ralph/`
+- Root & Packaging: `run.py`, `pyproject.toml`, `requirements.txt`, `requirements-dev.txt`, `README.md`, `.gitignore`, `GestureDrive.spec`, `scripts/build.py`
 
 ---
 
-## G. Milestones & Open Questions
+## G. Milestones & Resolved Design Decisions
 
-| Milestone | Scope | Exit Gate |
+| Milestone | Scope | Status / Exit Gate |
 |---|---|---|
-| **M1: Core + Hardening** | `FR-001..012` + `CORE-001..003` + `FR-013` (`PKG-001..003`) | All unit/CLI/camera tests green; `.exe` built & smoke-tested |
-| **M2: Usability** | `GUI-001..008` + `TRAY-001..003` | GUI & tray work cleanly with background `run_session()` |
-| **M3: Advanced Input** | `GESTURE-001..005` + `CAL-001..003` + `REC-001..003` | Dual-hand, calibration, and DTW custom gestures verified |
-| **M4: Mouse & Release** | `MOUSE-001..004` + `INT-001..003` | Mouse profile, full integration suite, docs, `v2.0.0` `.exe` |
+| **M1: Core + Hardening** | `FR-001..012` + `CORE-001..003` + `FR-013` (`PKG-001..003`) | `DONE` — All unit/CLI/camera tests green; `.exe` built & smoke-tested |
+| **M2: Usability** | `GUI-001..008` + `TRAY-001..003` | `DONE` — GUI & tray verified with background `run_session()` |
+| **M3: Advanced Input** | `GESTURE-001..005` + `CAL-001..003` + `REC-001..003` | `DONE` — Dual-hand, calibration, and DTW custom gestures verified |
+| **M4: Mouse & Release** | `MOUSE-001..004` + `INT-001..003` | `IN_PROGRESS` — Mouse mode & integration suite green; awaiting Checkpoint #7 |
 
-### Open Questions for Human Review
-1. Should `pyautogui.FAILSAFE` stay `False` (current code) or be re-enabled / replaced by a dedicated two-hand emergency-stop gesture?
-2. Should `GestureDrive.spec` default to `console=True` (needed for `--dry-run`/`--list-profiles` terminal output) or build an additional windowed `--gui` entry?
-3. When both hands in two-hand mode are bound to the same physical key, should key-release reference-counting be used so releasing one hand doesn't release the key held by the other?
+### Resolved Design Decisions
+1. **`pyautogui.FAILSAFE`:** Kept `False` in `PyAutoGUIBackend` and `PyAutoGUIMouseBackend` with `release_all()` guaranteed in `finally`, pause, and hand-loss paths.
+2. **`GestureDrive.spec` Console Mode:** Defaults to `console=True` so `--dry-run`, `--list-profiles`, and `--version` CLI smoke tests work directly from `GestureDrive.exe`.
+3. **Shared-Key Reference Counting:** `KeyController` uses shared-key reference counting (`_held_refcounts`) in two-hand mode so releasing one hand preserves a key still held by the other hand.

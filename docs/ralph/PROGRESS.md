@@ -3,7 +3,7 @@
 ## Summary
 - **Current Phase:** Phase 8 (Integration & Final Verification) — `IN_PROGRESS`
 - **Next Phase:** Human Review Checkpoint #7 (Final Release)
-- **Progress:** `34 / 36` tasks completed (`94.4%`)
+- **Progress:** `35 / 36` tasks completed (`97.2%`)
 - **Last Updated:** 2026-12-19
 
 ---
@@ -59,7 +59,7 @@
 | `MOUSE-003` | 7 | Implement pinch state machine (click, drag, right-click) | `DONE` | feat/mouse-003-pinch-clicks | 2026-11-30 |
 | `MOUSE-004` | 7 | Add `mouse_control.json`, app-loop integration & tests | `DONE` | feat/mouse-004-profile-tests | 2026-12-19 |
 | `INT-001` | 8 | Create end-to-end integration test suite & verify coverage | `DONE` | feat/int-001-integration-tests | 2026-12-19 |
-| `INT-002` | 8 | Finalize README, PRD, ARCHITECTURE & DEVELOPMENT_GUIDE | `NOT_STARTED` | - | - |
+| `INT-002` | 8 | Finalize README, PRD, ARCHITECTURE & DEVELOPMENT_GUIDE | `DONE` | feat/int-002-docs-finalization | 2026-12-19 |
 | `INT-003` | 8 | Final release preparation (`v2.0.0`, `CHANGELOG.md`, `.exe`) | `NOT_STARTED` | - | - |
 
 ---
@@ -101,3 +101,4 @@
 | 2026-11-30 | `MOUSE-003` | Added normalized pinch state machine (`PinchState`: click, drag, right-click) and mid-drag `release_all()` safety in `mouse.py`. |
 | 2026-12-19 | `MOUSE-004` | Shipped `profiles/mouse_control.json`, `Profile.mode` (`keyboard`/`mouse`), mouse `Settings` in `config.py`/`default.json`, `run_session()` mouse dispatch in `app.py`, and `tests/test_mouse.py` (100% cov on `mouse.py`, 120 passed, `ruff` clean). |
 | 2026-12-19 | `INT-001` | Created `tests/test_integration.py` covering single-hand, calibrated, custom-gesture, mouse-mode, timeout/disconnect/KeyboardInterrupt recovery, Tray/GUI profile switching, and zero `cv2`/`mediapipe` imports in pure/UI modules (135 passed, 93% total cov, `ruff` clean). |
+| 2026-12-19 | `INT-002` | Updated `README.md`, `docs/PRD.md`, `docs/ARCHITECTURE.md`, and `docs/DEVELOPMENT_GUIDE.md` to match final implemented modules, CLI flags, profiles, and checklists. |

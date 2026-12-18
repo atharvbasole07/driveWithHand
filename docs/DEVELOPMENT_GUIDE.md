@@ -3,7 +3,7 @@
 ## 1. Setup (Once)
 
 ```bash
-# Python 3.9-3.11 recommended (MediaPipe 0.10.14 wheel availability)
+# Python 3.9-3.12 (Windows primary; MediaPipe 0.10.14 wheel availability)
 python -m venv .venv
 .venv\Scripts\activate            # Windows
 # source .venv/bin/activate       # macOS / Linux
@@ -60,18 +60,23 @@ All remaining work is tracked in [`docs/ralph/TASK_INDEX.md`](ralph/TASK_INDEX.m
 
 | Level | Scope | Command |
 |---|---|---|
-| Unit (hardware-free) | `gestures`, `config`, `controller`, mocked `camera`/`app`/future modules | `pytest` |
+| Unit & Integration (hardware-free) | `gestures`, `config`, `controller`, `calibration`, `recorder`, `mouse`, mocked `camera`/`app`/`gui`/`tray`/`two_hand`/`integration` | `pytest --cov=gesturedrive --cov-report=term-missing` |
 | Lint | Style & imports across repo (`line-length = 110`) | `ruff check .` |
-| Manual | Live camera, lighting, real game, no stuck keys | Checklist below |
+| Packaging Smoke | Build `dist/GestureDrive.exe` and verify `--version`, `--list-profiles`, error exit codes | `python scripts/build.py` |
+| Manual | Live camera, lighting, real game/GUI/tray/mouse, no stuck inputs | Checklist below |
 
 ### Manual Test Checklist
-- [ ] Camera opens; HUD shows ≥ 20 FPS
+- [ ] Camera opens; HUD shows ≥ 20 FPS (`python -m gesturedrive --dry-run`)
 - [ ] Each gesture shows the expected name in the HUD
 - [ ] Hold and tap bindings switch cleanly with zero stuck keys
 - [ ] Hand leaves frame: held key releases within ~0.3 s
 - [ ] `p` pauses and releases keys; `p` again resumes
 - [ ] `q` and `Ctrl+C` leave no key held down
 - [ ] Invalid profile or setting returns exit code `2` with a clear message
+- [ ] `--gui`: profile selection, settings save/reset, key remapping, Start/Stop/Pause, Calibration Wizard, Custom Gestures Record/Test/Delete
+- [ ] `--tray`: icon state badge (green/yellow/red), profile switching, global hotkey (`<ctrl>+<shift>+g`) pause/resume, clean Exit
+- [ ] Two-hand (`-p racing_two_hand --dry-run`): left/right hands tracked independently without releasing the opposite hand
+- [ ] Mouse control (`-p mouse_control --dry-run`): smooth cursor movement, quick pinch click, sustained pinch drag + release on pause/hand loss
 
 ## 5. Coding Standards
 - Type hints on public functions; concise docstrings.

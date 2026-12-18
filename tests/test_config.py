@@ -35,7 +35,8 @@ def test_bad_confidence_rejected(tmp_path):
 
 @pytest.mark.parametrize("name", list_profiles())
 def test_shipped_profiles_are_valid(name):
-    assert Profile.load(resolve_profile_path(name)).bindings
+    prof = Profile.load(resolve_profile_path(name))
+    assert prof.bindings or prof.mode == "mouse"
 
 
 def test_profile_rejects_bad_mode(tmp_path):
@@ -91,6 +92,10 @@ def test_non_dict_json_rejected(tmp_path):
         {"mirror": "yes"},
         {"global_hotkey": "   "},
         {"global_hotkey": 123},
+        {"mouse_smoothing": 0.0},
+        {"mouse_sensitivity": -1.0},
+        {"pinch_threshold": 1.5},
+        {"drag_threshold_ms": -10},
     ],
 )
 def test_settings_rejects_invalid_types_and_bounds(tmp_path, payload):

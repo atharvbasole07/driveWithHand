@@ -26,6 +26,7 @@ from .gestures import (
     classify_hands,
     resolve_hand_role,
 )
+from .mouse import DryRunMouseBackend, MouseBackend, MouseController, PyAutoGUIMouseBackend
 from .recorder import CustomGestureMatcher
 
 log = logging.getLogger("gesturedrive")
@@ -106,6 +107,7 @@ def run_session(
     dry_run: bool = False,
     calibration_profile: CalibrationProfile | None = None,
     custom_matcher: CustomGestureMatcher | None = None,
+    mouse_backend: MouseBackend | None = None,
     camera_factory: Callable[..., Any] | None = None,
     detector_factory: Callable[..., Any] | None = None,
 ) -> int:
@@ -113,9 +115,24 @@ def run_session(
     cam_cls = camera_factory or ThreadedCamera
     det_cls = detector_factory or HandDetector
 
-    two_hand = profile.is_two_hand or settings.max_hands >= 2
+    mouse_mode = profile.mode == "mouse"
+    two_hand = (not mouse_mode) and (profile.is_two_hand or settings.max_hands >= 2)
     max_hands = 2 if two_hand else settings.max_hands
     controller = KeyController(profile, backend, settings.tap_cooldown_ms)
+    mouse_ctrl: MouseController | None = None
+    if mouse_mode:
+        m_backend: MouseBackend = (
+            mouse_backend
+            if mouse_backend is not None
+            else (DryRunMouseBackend() if dry_run else PyAutoGUIMouseBackend())
+        )
+        mouse_ctrl = MouseController(
+            m_backend,
+            smoothing=settings.mouse_smoothing,
+            sensitivity=settings.mouse_sensitivity,
+            pinch_threshold=settings.pinch_threshold,
+            drag_threshold_ms=settings.drag_threshold_ms,
+        )
     stabilizer = Stabilizer(settings.stable_frames, settings.no_hand_release_frames)
     multi_stabilizer = MultiHandStabilizer(settings.stable_frames, settings.no_hand_release_frames)
     calibrated = CalibratedClassifier(calibration_profile)
@@ -157,6 +174,8 @@ def run_session(
 
             if paused:
                 controller.release_all()
+                if mouse_ctrl is not None:
+                    mouse_ctrl.release_all()
                 stabilizer.reset()
                 multi_stabilizer.reset()
                 matcher.reset()
@@ -166,7 +185,15 @@ def run_session(
                 last_hands, frame = detector.findHands(
                     frame, draw=settings.show_preview, flipType=settings.flip_handedness
                 )
-                if two_hand:
+                if mouse_ctrl is not None:
+                    lm0 = (
+                        last_hands[0].get("lmList")
+                        if last_hands and isinstance(last_hands[0], dict)
+                        else None
+                    )
+                    m_state = mouse_ctrl.update(lm0, (frame.shape[1], frame.shape[0]))
+                    hud_status = f"MOUSE:{m_state}"
+                elif two_hand:
                     detected_pairs: list[tuple[HandRole | None, list[int]]] = []
                     for idx, hand in enumerate(last_hands[:2]):
                         label = hand.get("type") if isinstance(hand, dict) else None
@@ -215,7 +242,7 @@ def run_session(
                 on_status,
                 {
                     "paused": paused,
-                    "gesture": hud_status if two_hand else _gesture_label(stable),
+                    "gesture": hud_status if (two_hand or mouse_mode) else _gesture_label(stable),
                     "fps": fps,
                     "latency_ms": latency_ms,
                 },
@@ -230,7 +257,7 @@ def run_session(
                     latency_ms,
                     paused,
                     dry_run,
-                    status_text=hud_status if two_hand else None,
+                    status_text=hud_status if (two_hand or mouse_mode) else None,
                 )
                 cv2.imshow("GestureDrive", frame)
                 key = cv2.waitKey(1) & 0xFF
@@ -256,6 +283,8 @@ def run_session(
         pass
     finally:
         controller.release_all()  # never leave a key stuck down
+        if mouse_ctrl is not None:
+            mouse_ctrl.release_all()
         cam.stop()
         cv2.destroyAllWindows()
     return 0

@@ -1,6 +1,6 @@
 # GestureDrive — Ralph Task Index
 
-**Total Tasks:** 36 (`32 DONE`, `4 NOT_STARTED`)  
+**Total Tasks:** 36 (`33 DONE`, `3 NOT_STARTED`)  
 **Phases:** 9 (Phase 0 through Phase 8)
 
 ## Status Legend
@@ -74,7 +74,7 @@
 | `MOUSE-001` | Implement `MouseBackend` protocol & dry-run/PyAutoGUI backends | P2 | `DONE` | `CORE-003` | [MOUSE-001.md](TASKS/MOUSE-001.md) |
 | `MOUSE-002` | Implement index-tip cursor mapping with EMA smoothing | P2 | `DONE` | `MOUSE-001` | [MOUSE-002.md](TASKS/MOUSE-002.md) |
 | `MOUSE-003` | Implement pinch state machine (click, drag, right-click) | P2 | `DONE` | `MOUSE-002` | [MOUSE-003.md](TASKS/MOUSE-003.md) |
-| `MOUSE-004` | Add `mouse_control.json`, app-loop integration & tests | P2 | `NOT_STARTED` | `MOUSE-003`, `CORE-002` | [MOUSE-004.md](TASKS/MOUSE-004.md) |
+| `MOUSE-004` | Add `mouse_control.json`, app-loop integration & tests | P2 | `DONE` | `MOUSE-003`, `CORE-002` | [MOUSE-004.md](TASKS/MOUSE-004.md) |
 
 ## Phase 8: Integration & Final Verification
 | Task ID | Title | Priority | Status | Dependencies | Spec |

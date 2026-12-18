@@ -417,6 +417,10 @@ class GestureDriveGUI:
             kwargs[field_name] = bool(switch.get())
 
         kwargs["global_hotkey"] = self.settings.global_hotkey
+        kwargs["mouse_smoothing"] = self.settings.mouse_smoothing
+        kwargs["mouse_sensitivity"] = self.settings.mouse_sensitivity
+        kwargs["pinch_threshold"] = self.settings.pinch_threshold
+        kwargs["drag_threshold_ms"] = self.settings.drag_threshold_ms
         return Settings(**kwargs).validate()
 
     def refresh_profiles(self) -> None:
@@ -578,6 +582,7 @@ class GestureDriveGUI:
             name=self.selected_profile.name,
             bindings=dict(self._draft_bindings),
             description=self.selected_profile.description,
+            mode=self.selected_profile.mode,
         )
         try:
             updated.save(self.selected_profile_path)
@@ -665,6 +670,7 @@ class GestureDriveGUI:
                 name=self.selected_profile.name,
                 bindings=dict(self._draft_bindings),
                 description=self.selected_profile.description,
+                mode=self.selected_profile.mode,
             ).validate()
         except ConfigError as exc:
             log.error("Cannot start engine due to invalid config: %s", exc)

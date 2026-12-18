@@ -1,0 +1,6 @@
+{
+  "name": "Mouse Control",
+  "description": "Index finger moves cursor, thumb-index pinch clicks or drags, thumb-middle pinch right-clicks.",
+  "mode": "mouse",
+  "bindings": {}
+}

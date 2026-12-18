@@ -11,5 +11,9 @@
   "mirror": true,
   "flip_handedness": false,
   "show_preview": true,
-  "global_hotkey": "<ctrl>+<shift>+g"
+  "global_hotkey": "<ctrl>+<shift>+g",
+  "mouse_smoothing": 0.35,
+  "mouse_sensitivity": 1.2,
+  "pinch_threshold": 0.25,
+  "drag_threshold_ms": 300
 }

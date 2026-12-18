@@ -16,6 +16,7 @@ def _resolve_root() -> Path:
 ROOT = _resolve_root()
 VALID_MODES = {"hold", "tap"}
 VALID_HANDS = {"left", "right", "any"}
+VALID_PROFILE_MODES = {"keyboard", "mouse"}
 
 # Pure-Python allowlist matching PyAutoGUI's accepted key names (keeps config.py free of GUI imports).
 VALID_KEYS: frozenset[str] = frozenset(
@@ -51,8 +52,10 @@ _INT_FIELDS = (
     "no_hand_release_frames",
     "process_every",
     "tap_cooldown_ms",
+    "drag_threshold_ms",
 )
 _BOOL_FIELDS = ("mirror", "flip_handedness", "show_preview")
+_FLOAT_FIELDS = ("detection_confidence", "mouse_smoothing", "mouse_sensitivity", "pinch_threshold")
 
 
 class ConfigError(ValueError):
@@ -74,6 +77,10 @@ class Settings:
     flip_handedness: bool = False
     show_preview: bool = True
     global_hotkey: str = "<ctrl>+<shift>+g"
+    mouse_smoothing: float = 0.35
+    mouse_sensitivity: float = 1.2
+    pinch_threshold: float = 0.25
+    drag_threshold_ms: int = 300
 
     def validate(self) -> Settings:
         for name in _INT_FIELDS:
@@ -83,23 +90,29 @@ class Settings:
         for name in _BOOL_FIELDS:
             if not isinstance(getattr(self, name), bool):
                 raise ConfigError(f"{name} must be a boolean")
+        for name in _FLOAT_FIELDS:
+            val = getattr(self, name)
+            if not isinstance(val, (int, float)) or isinstance(val, bool):
+                raise ConfigError(f"{name} must be a number")
         if not isinstance(self.global_hotkey, str) or not self.global_hotkey.strip():
             raise ConfigError("global_hotkey must be a non-empty string")
-        if not isinstance(self.detection_confidence, (int, float)) or isinstance(
-            self.detection_confidence, bool
-        ):
-            raise ConfigError("detection_confidence must be a number")
         if self.camera_index < 0:
             raise ConfigError("camera_index must be >= 0")
         if self.frame_width <= 0 or self.frame_height <= 0:
             raise ConfigError("frame_width and frame_height must be > 0")
         if not 0.0 < self.detection_confidence <= 1.0:
             raise ConfigError("detection_confidence must be in (0, 1]")
+        if not 0.0 < self.mouse_smoothing <= 1.0:
+            raise ConfigError("mouse_smoothing must be in (0, 1]")
+        if self.mouse_sensitivity <= 0.0:
+            raise ConfigError("mouse_sensitivity must be > 0")
+        if not 0.0 < self.pinch_threshold <= 1.0:
+            raise ConfigError("pinch_threshold must be in (0, 1]")
         for name in ("stable_frames", "no_hand_release_frames", "process_every", "max_hands"):
             if getattr(self, name) < 1:
                 raise ConfigError(f"{name} must be >= 1")
-        if self.tap_cooldown_ms < 0:
-            raise ConfigError("tap_cooldown_ms must be >= 0")
+        if self.tap_cooldown_ms < 0 or self.drag_threshold_ms < 0:
+            raise ConfigError("cooldown and drag thresholds must be >= 0")
         return self
 
     @classmethod
@@ -171,6 +184,7 @@ class Profile:
     name: str
     bindings: dict[str, Binding]
     description: str = ""
+    mode: str = "keyboard"
     _hand_bindings: dict[tuple[str, str | None], Binding] = field(
         default_factory=dict, repr=False, compare=False
     )
@@ -204,6 +218,9 @@ class Profile:
         description = data.get("description", "")
         if not isinstance(description, str):
             raise ConfigError("Profile 'description' must be a string")
+        profile_mode = data.get("mode", "keyboard")
+        if not isinstance(profile_mode, str) or profile_mode not in VALID_PROFILE_MODES:
+            raise ConfigError(f"Invalid profile mode '{profile_mode}'")
         valid_gestures = _valid_profile_gestures()
         bindings: dict[str, Binding] = {}
         hand_bindings: dict[tuple[str, str | None], Binding] = {}
@@ -219,12 +236,14 @@ class Profile:
                     raise ConfigError(f"Duplicate hand binding '{parsed.hand}' for {gesture}")
                 hand_bindings[(gesture, parsed.hand)] = parsed
                 bindings.setdefault(gesture, parsed)
-        return cls(data["name"], bindings, description, _hand_bindings=hand_bindings)
+        return cls(data["name"], bindings, description, mode=profile_mode, _hand_bindings=hand_bindings)
 
     def validate(self) -> Profile:
         """Validate profile name and all gesture bindings."""
         if not isinstance(self.name, str) or not self.name.strip():
             raise ConfigError("Profile 'name' must be a non-empty string")
+        if self.mode not in VALID_PROFILE_MODES:
+            raise ConfigError(f"Invalid profile mode '{self.mode}'")
         valid_gestures = _valid_profile_gestures()
         entries = list(self._hand_bindings.items()) if self._hand_bindings else [
             ((g, b.hand), b) for g, b in self.bindings.items()
@@ -256,11 +275,13 @@ class Profile:
         serialized_bindings: dict[str, object] = {
             g: items[0] if len(items) == 1 else items for g, items in grouped.items()
         }
-        payload = {
+        payload: dict[str, object] = {
             "name": self.name,
             "description": self.description,
             "bindings": serialized_bindings,
         }
+        if self.mode != "keyboard":
+            payload["mode"] = self.mode
         target = Path(path)
         try:
             target.parent.mkdir(parents=True, exist_ok=True)

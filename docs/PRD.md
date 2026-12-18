@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Version** | 2.0 (Implemented & Verified) |
-| **Status** | Ready for Checkpoint #7 Release Review |
+| **Status** | Released (`v2.0.0`) |
 | **Owner** | Project Author |
 | **Last Updated** | 2026-12-19 |
 
@@ -325,7 +325,7 @@ A lightweight, open-source, CPU-only, profile-driven gesture-to-input desktop la
 | **M1: Core + Hardening** | `FR-001..012` + `CORE-001..003` + `FR-013` (`PKG-001..003`) | `DONE` — All unit/CLI/camera tests green; `.exe` built & smoke-tested |
 | **M2: Usability** | `GUI-001..008` + `TRAY-001..003` | `DONE` — GUI & tray verified with background `run_session()` |
 | **M3: Advanced Input** | `GESTURE-001..005` + `CAL-001..003` + `REC-001..003` | `DONE` — Dual-hand, calibration, and DTW custom gestures verified |
-| **M4: Mouse & Release** | `MOUSE-001..004` + `INT-001..003` | `IN_PROGRESS` — Mouse mode & integration suite green; awaiting Checkpoint #7 |
+| **M4: Mouse & Release** | `MOUSE-001..004` + `INT-001..003` | `DONE` — Mouse mode, integration suite, docs, and `v2.0.0` `.exe` verified (Checkpoint #7 approved) |
 
 ### Resolved Design Decisions
 1. **`pyautogui.FAILSAFE`:** Kept `False` in `PyAutoGUIBackend` and `PyAutoGUIMouseBackend` with `release_all()` guaranteed in `finally`, pause, and hand-loss paths.

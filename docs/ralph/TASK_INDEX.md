@@ -1,6 +1,6 @@
 # GestureDrive — Ralph Task Index
 
-**Total Tasks:** 36 (`35 DONE`, `1 NOT_STARTED`)  
+**Total Tasks:** 36 (`36 DONE`, `0 NOT_STARTED`)  
 **Phases:** 9 (Phase 0 through Phase 8)
 
 ## Status Legend
@@ -81,4 +81,4 @@
 |---|---|---|---|---|---|
 | `INT-001` | Create end-to-end integration test suite & verify coverage | P1 | `DONE` | `PKG-003`, `GUI-008`, `TRAY-003`, `GESTURE-005`, `CAL-003`, `REC-003`, `MOUSE-004` | [INT-001.md](TASKS/INT-001.md) |
 | `INT-002` | Finalize README, PRD, ARCHITECTURE & DEVELOPMENT_GUIDE | P1 | `DONE` | `INT-001` | [INT-002.md](TASKS/INT-002.md) |
-| `INT-003` | Final release preparation (`v2.0.0`, `CHANGELOG.md`, `.exe`) | P1 | `NOT_STARTED` | `INT-001`, `INT-002`, `PKG-002` | [INT-003.md](TASKS/INT-003.md) |
+| `INT-003` | Final release preparation (`v2.0.0`, `CHANGELOG.md`, `.exe`) | P1 | `DONE` | `INT-001`, `INT-002`, `PKG-002` | [INT-003.md](TASKS/INT-003.md) |

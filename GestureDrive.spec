@@ -1,9 +1,11 @@
 # -*- mode: python ; coding: utf-8 -*-
 """PyInstaller specification for building a single-file GestureDrive executable."""
 
-from PyInstaller.utils.hooks import collect_data_files
+from PyInstaller.utils.hooks import collect_data_files, collect_submodules
 
 mediapipe_datas = collect_data_files("mediapipe")
+ctk_datas = collect_data_files("customtkinter")
+tray_hidden = collect_submodules("pystray") + collect_submodules("pynput")
 
 a = Analysis(
     ["run.py"],
@@ -13,8 +15,20 @@ a = Analysis(
         ("profiles", "profiles"),
         ("config", "config"),
         *mediapipe_datas,
+        *ctk_datas,
     ],
-    hiddenimports=["pyautogui", "cv2", "mediapipe", "cvzone", "numpy"],
+    hiddenimports=[
+        "pyautogui",
+        "cv2",
+        "mediapipe",
+        "cvzone",
+        "numpy",
+        "customtkinter",
+        "PIL",
+        "PIL.Image",
+        "PIL.ImageDraw",
+        *tray_hidden,
+    ],
     hookspath=[],
     hooksconfig={},
     runtime_hooks=[],

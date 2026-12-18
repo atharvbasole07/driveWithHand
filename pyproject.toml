@@ -1,6 +1,6 @@
 [project]
 name = "gesturedrive"
-version = "1.0.0"
+version = "2.0.0"
 description = "Hand-gesture keyboard controller for games and presentations"
 requires-python = ">=3.9"
 
